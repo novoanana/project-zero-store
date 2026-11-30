@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111116">
+<meta name="description" content="PROJECT ZERO — Productos y merchandising personalizado.">
+<title>PROJECT ZERO | Tienda V1.7.0</title>
+<style>
+:root{--ink:#111116;--muted:#777782;--line:rgba(35,25,55,.13);--soft:#f7f4fb;--lilac:#eadcff;--purple:#7545a8;--max:1440px;--shadow:0 14px 40px rgba(20,15,30,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:#fff;font-family:Inter,Arial,Helvetica,sans-serif}button,input{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #8a5fc1;outline-offset:3px}
+.topline{height:32px;background:#111116;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:850;letter-spacing:2px;text-transform:uppercase}
+.header{height:86px;padding:0 clamp(18px,5vw,76px);display:grid;grid-template-columns:220px 1fr auto;align-items:center;gap:20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.96);position:sticky;top:0;z-index:30;backdrop-filter:blur(14px)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:950;letter-spacing:-1.6px;line-height:.82}.logo-mark{font-size:35px;font-style:italic;letter-spacing:-3px}.logo-name{font-size:18px;letter-spacing:-1px}.logo-name small{display:block;font-size:11px;letter-spacing:1px;margin-top:4px}
+.nav{display:flex;align-items:center;justify-content:center;gap:28px}.nav-btn{height:48px;min-width:80px;border:0;background:transparent;color:var(--ink);font-weight:750;font-size:15px;padding:0 16px;border-radius:28px;white-space:nowrap;transition:.18s}.nav-btn:hover,.nav-btn.active{color:var(--purple);background:transparent}
+.category-nav,.category-menu,.mobile-panel,.mobile-toggle{display:none!important}
+.tools{display:flex;align-items:center;gap:8px}.tool{width:44px;height:44px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;position:relative}.tool:hover{background:var(--soft)}.tool svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cart-tool .cart-count{position:absolute;right:0;top:0;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:var(--purple);color:#fff;font-size:10px;font-weight:850;display:grid;place-items:center}
+.cart-note{display:none;position:fixed;right:clamp(16px,5vw,76px);top:126px;z-index:60;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-size:13px;color:var(--muted)}.cart-note.open{display:block}
+main{min-height:65vh}.home-hero{min-height:560px;background:radial-gradient(ellipse at 12% 20%,rgba(131,225,238,.78),transparent 42%),radial-gradient(ellipse at 70% 22%,rgba(234,196,242,.78),transparent 44%),radial-gradient(ellipse at 92% 85%,rgba(255,227,155,.75),transparent 40%),linear-gradient(115deg,#f3fcff 0%,#fbf8ff 54%,#fffaf2 100%);overflow:hidden}.hero-inner{max-width:var(--max);min-height:560px;margin:auto;padding:58px clamp(24px,5vw,78px);display:grid;grid-template-columns:.82fr 1.18fr;align-items:center;gap:36px}.eyebrow{display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:4px;font-weight:900;margin-bottom:28px}.eyebrow:before{content:"";width:54px;height:5px;border-radius:20px;background:var(--purple)}.hero-title{font-size:clamp(54px,6.2vw,88px);line-height:.92;letter-spacing:-.065em;font-weight:950;font-style:italic;margin:0 0 25px}.hero-title span{position:relative;white-space:nowrap;color:var(--purple)}.hero-title span:after{content:"";position:absolute;left:-2%;right:-3%;bottom:3px;height:5px;border-radius:10px;background:rgba(117,69,168,.24);z-index:-1}.hero-copy p{font-size:18px;line-height:1.55;font-weight:600;max-width:460px;margin:0 0 30px;color:#33313a}.primary{display:inline-flex;align-items:center;gap:35px;border:0;border-radius:50px;background:#101016;color:#fff;padding:19px 28px;font-weight:850;box-shadow:0 7px 0 rgba(0,0,0,.10);transition:transform .18s}.primary:hover{transform:translateY(-2px)}.hero-art{display:flex;align-items:center;justify-content:center;min-width:0}.hero-art img{width:100%;max-height:510px;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(30,20,50,.12))}
+.benefits{max-width:var(--max);margin:auto;min-height:104px;padding:15px 35px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:#fff}.benefit{display:flex;justify-content:center;align-items:center;gap:13px;padding:8px 12px;font-weight:800}.benefit:not(:last-child){border-right:1px solid var(--line)}.benefit-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--purple);font-size:23px}
+.screen{display:none;max-width:var(--max);margin:0 auto;padding:48px clamp(22px,5vw,76px) 90px}.screen.active{display:block}.screen-head{margin-bottom:44px}.kicker{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:3px;font-weight:900;color:var(--purple);text-transform:uppercase}.kicker:before{content:"";width:48px;height:4px;border-radius:8px;background:var(--purple)}.screen h1{font-size:clamp(48px,6.3vw,82px);letter-spacing:-.065em;line-height:.98;margin:18px 0 12px;font-weight:950;text-transform:uppercase}.intro{color:var(--muted);font-size:17px;line-height:1.6;max-width:760px;margin:0}
+#categories-screen{max-width:none;padding-left:max(22px,calc((100vw - var(--max))/2 + 76px));padding-right:max(22px,calc((100vw - var(--max))/2 + 76px));background:radial-gradient(ellipse at 4% 18%,rgba(131,225,238,.35),transparent 34%),radial-gradient(ellipse at 75% 12%,rgba(234,196,242,.38),transparent 38%),radial-gradient(ellipse at 96% 90%,rgba(255,227,155,.30),transparent 35%),linear-gradient(115deg,#f9fdff 0%,#fff 48%,#fffaf5 100%)}
+.catalog-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:42px;align-items:start}.filters{border-right:1px solid var(--line);padding-right:28px;min-height:240px}.filter-title{font-size:23px;font-weight:850;letter-spacing:-.04em;margin:0 0 22px}.filter-categories{display:grid;gap:7px}.filter-category{border:0;border-left:3px solid transparent;background:transparent;text-align:left;padding:12px 14px;font-size:15px;line-height:1.35;color:#55515c;transition:background .18s,color .18s}.filter-category:hover,.filter-category.active{border-left-color:var(--purple);background:rgba(234,220,255,.48);color:#51277b;font-weight:850}.filter-category.child{padding-left:28px;font-size:13px}.catalog-main{min-width:0}.catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 26px}.search{width:min(680px,100%);border:0;border-bottom:1px solid rgba(35,25,55,.28);border-radius:0;padding:13px 8px;background:transparent;font-size:15px}.search:focus{outline:0;border-bottom:2px solid var(--purple)}.result-count{color:var(--muted);font-size:13px;white-space:nowrap}.product-grid{display:grid;grid-template-columns:1fr;gap:34px}
+.product-card{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(22px,4vw,56px);border:0;border-bottom:1px solid var(--line);border-radius:0;overflow:visible;background:transparent;transition:opacity .2s;cursor:pointer;min-width:0;padding:0 0 30px}.product-card:hover{opacity:.94;transform:none;box-shadow:none}.product-image{height:390px;background:transparent;display:grid;place-items:center;overflow:hidden;padding:0}.product-image img{width:100%;height:100%;object-fit:contain;transition:transform .35s}.product-card:hover .product-image img{transform:scale(1.025)}.image-placeholder{color:#aaa;font-size:13px}.product-info{padding:10px 0;min-width:0}.product-category{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--purple);font-weight:900}.product-name{font-size:clamp(26px,3vw,38px);font-weight:900;line-height:1.1;letter-spacing:-.045em;margin:10px 0}.product-sku{font-size:14px;color:#777;margin-bottom:20px}.product-desc{font-size:16px;line-height:1.65;color:var(--muted);margin:0 0 24px;white-space:pre-line;display:block;min-height:0}.product-price{font-size:clamp(27px,3vw,36px);font-weight:950;color:var(--purple)}.product-old{font-size:14px;color:#999;text-decoration:line-through;margin-left:8px}.loading,.empty,.error{border:0;border-radius:0;padding:26px 0;background:transparent;color:var(--muted);text-align:left}.skeleton-grid{display:grid;grid-template-columns:1fr;gap:22px}.skeleton{height:320px;border-radius:0;background:linear-gradient(90deg,#f3f1f6 25%,#faf9fb 37%,#f3f1f6 63%);background-size:400% 100%;animation:shimmer 1.3s ease infinite}@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.detail-back{border:0;background:transparent;border-radius:0;padding:10px 0;font-weight:800;margin-bottom:24px;color:var(--ink)}.detail-back:hover{color:var(--purple)}.product-detail{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,70px);align-items:start}.detail-gallery{display:flex;flex-direction:column;gap:14px;min-width:0}.detail-main-image{order:1;height:min(650px,55vw);min-height:420px;background:rgba(255,255,255,.42);border:0;border-radius:0;display:grid;place-items:center;overflow:hidden;padding:14px}.detail-main-image img{width:100%;height:100%;object-fit:contain}.thumbs{order:2;display:flex;flex-direction:row;gap:12px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}.thumb{flex:0 0 88px;width:88px;height:88px;border:1px solid rgba(35,25,55,.16);border-radius:8px;background:rgba(255,255,255,.55);padding:5px;overflow:hidden}.thumb.active{border:2px solid var(--purple)}.thumb img{width:100%;height:100%;object-fit:contain}.breadcrumb{font-size:12px;color:var(--muted);margin-bottom:22px;letter-spacing:.5px}.detail-info h1{font-size:clamp(38px,4vw,58px);margin:0 0 18px;letter-spacing:-.055em;line-height:1.02}.detail-price{font-size:36px;color:var(--purple);font-weight:950;margin:0 0 12px}.detail-meta{font-size:14px;color:var(--muted);margin-bottom:24px}.detail-description{font-size:16px;line-height:1.8;color:#55515c;white-space:pre-line}.detail-label{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:900;margin:26px 0 9px}
+.contact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}.contact-card{padding:25px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}.contact-card small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:850;margin-bottom:12px}.contact-card strong{font-size:17px;font-weight:800;overflow-wrap:anywhere}.contact-note{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.6}
+.footer{border-top:1px solid var(--line);padding:27px clamp(22px,5vw,76px);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:12px;background:#fff}
+@media(max-width:1100px){.header{grid-template-columns:165px 1fr auto;gap:8px;padding:0 22px}.nav{gap:8px}.nav-btn{min-width:76px;padding:0 12px;font-size:14px}.catalog-layout{grid-template-columns:210px minmax(0,1fr);gap:25px}.product-card{gap:24px}.product-image{height:330px}}
+@media(max-width:760px){.topline{height:28px;font-size:8px;letter-spacing:1.4px}.header{height:72px;display:grid;grid-template-columns:auto 1fr auto;gap:5px;padding:0 13px}.logo-mark{font-size:29px}.logo-name{font-size:15px}.nav{display:flex;gap:0;justify-content:center}.nav-btn{min-width:0;height:40px;padding:0 9px;font-size:12px}.tools{gap:0}.tool{width:35px;height:35px}.tool svg{width:21px;height:21px}.cart-tool .cart-count{right:-1px;top:-1px}.home-hero,.hero-inner{min-height:0}.hero-inner{display:flex;flex-direction:column;align-items:stretch;padding:40px 23px 20px;gap:18px}.hero-title{font-size:clamp(48px,13vw,74px)}.hero-copy p{font-size:16px}.hero-art img{max-height:320px}.benefits{grid-template-columns:repeat(2,1fr);padding:12px}.benefit{justify-content:flex-start;font-size:12px;padding:10px}.benefit:nth-child(2){border-right:0}.benefit:nth-child(1),.benefit:nth-child(2){border-bottom:1px solid var(--line)}.screen{padding:34px 20px 65px}#categories-screen{padding:38px 20px 65px}.screen-head{margin-bottom:30px}.screen h1{font-size:clamp(40px,11vw,60px)}.intro{font-size:15px}.catalog-layout{grid-template-columns:1fr;gap:24px}.filters{border-right:0;border-bottom:1px solid var(--line);padding:0 0 15px;min-height:0}.filter-title{font-size:19px;margin-bottom:12px}.filter-categories{display:flex;gap:7px;overflow-x:auto;padding-bottom:5px}.filter-category,.filter-category.child{white-space:nowrap;padding:9px 13px;border-left:0;border-radius:22px;background:rgba(255,255,255,.48)}.filter-category:hover,.filter-category.active{border-left:0;background:#eadcff}.product-grid,.skeleton-grid{grid-template-columns:1fr;gap:24px}.product-card{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;padding-bottom:20px}.product-image{height:230px;padding:0}.product-info{padding:4px 0}.product-name{font-size:20px}.product-sku{font-size:12px;margin-bottom:10px}.product-desc{font-size:12px;line-height:1.45;margin-bottom:12px}.product-price{font-size:20px}.catalog-toolbar{align-items:stretch;flex-direction:column;gap:8px}.search{width:100%;font-size:14px}.result-count{white-space:normal}.contact-grid{grid-template-columns:1fr}.product-detail{grid-template-columns:1fr;gap:24px}.detail-gallery{gap:10px}.detail-main-image{min-height:300px;height:78vw;max-height:480px}.thumb{flex-basis:70px;width:70px;height:70px}.detail-info h1{font-size:38px}.footer{flex-direction:column}}
+@media(max-width:390px){.header{padding:0 9px}.logo{gap:5px}.logo-mark{font-size:26px}.logo-name{font-size:13px}.nav-btn{padding:0 6px;font-size:11px}.tool{width:31px;height:34px}.product-card{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px}.product-image{height:190px}.product-name{font-size:17px}.product-desc{font-size:11px}.product-price{font-size:18px}.benefit{font-size:11px;gap:8px}.benefit-icon{width:38px;height:38px}}
+
+/* PROJECT ZERO V1.7.0 — catálogo y galerías */
+.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;row-gap:42px;align-items:start}
+.product-card{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0 0 22px;border-bottom:1px solid var(--line);min-width:0}
+.product-card-gallery{display:flex;flex-direction:column;gap:9px;min-width:0}
+.product-image{height:clamp(210px,24vw,310px);aspect-ratio:1/1;padding:8px;overflow:hidden}
+.product-image img{width:100%;height:100%;object-fit:contain}
+.product-card-thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin;min-height:54px}
+.product-card-thumb{flex:0 0 48px;width:48px;height:48px;padding:3px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.78);overflow:hidden}
+.product-card-thumb.active{border:2px solid var(--purple);padding:2px}
+.product-card-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.product-info{padding:10px 2px 0;min-width:0}
+.product-category{font-size:10px;letter-spacing:1.6px}
+.product-name{font-size:clamp(19px,1.7vw,25px);margin:7px 0}
+.product-sku{font-size:12px;margin-bottom:10px}
+.product-desc{font-size:13px;line-height:1.45;margin:0 0 12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.product-price{font-size:clamp(21px,2vw,28px)}
+.product-detail{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(24px,4vw,58px);align-items:start}
+.detail-gallery{gap:9px}
+.detail-main-image{height:clamp(280px,49vh,510px);min-height:0;padding:8px;background:rgba(255,255,255,.25)}
+.detail-main-image img{width:100%;height:100%;object-fit:contain}
+.thumbs{order:2;display:flex;flex-direction:row;gap:9px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:thin;max-width:100%}
+.thumb{flex:0 0 68px;width:68px;height:68px;border:1px solid rgba(35,25,55,.16);border-radius:8px;background:rgba(255,255,255,.72);padding:4px}
+.thumb.active{border:2px solid var(--purple);padding:3px}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.detail-info{min-width:0}
+.detail-info h1{font-size:clamp(34px,3.8vw,54px)}
+@media(max-width:1050px){
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}
+ .product-image{height:clamp(210px,30vw,300px)}
+ .product-detail{gap:26px}
+ .detail-main-image{height:clamp(270px,46vh,440px)}
+}
+@media(max-width:760px){
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+ .product-card{padding-bottom:16px}
+ .product-image{height:clamp(150px,43vw,230px);padding:4px}
+ .product-card-thumbs{gap:6px;min-height:43px}
+ .product-card-thumb{flex-basis:40px;width:40px;height:40px}
+ .product-name{font-size:18px}
+ .product-desc{font-size:11px;line-height:1.35;-webkit-line-clamp:2}
+ .product-price{font-size:19px}
+ .product-detail{grid-template-columns:minmax(0,1fr);gap:17px}
+ .detail-gallery{gap:7px}
+ .detail-main-image{height:min(43vh,350px);min-height:210px;padding:4px}
+ .thumbs{gap:7px}
+ .thumb{flex-basis:58px;width:58px;height:58px}
+ .detail-info h1{font-size:34px;margin-bottom:10px}
+ .detail-price{font-size:29px;margin-bottom:7px}
+ .detail-label{margin:17px 0 7px}
+ .detail-description{font-size:14px;line-height:1.55}
+}
+@media(max-width:390px){
+ .product-grid{gap:20px 10px}
+ .product-image{height:150px}
+ .product-card-thumb{flex-basis:34px;width:34px;height:34px}
+ .product-name{font-size:16px}
+ .product-price{font-size:17px}
+ .detail-main-image{height:38vh;min-height:190px}
+ .thumb{flex-basis:52px;width:52px;height:52px}
+}
+
+</style>
+</head>
+<body>
+<div class="topline">PROJECT ZERO · MERCHANDISING PERSONALIZADO</div>
+<header class="header">
+ <a class="logo" href="#" id="logo-home" aria-label="Project Zero, inicio"><span class="logo-mark">PZ</span><span class="logo-name">PROJECT<small>ZERO</small></span></a>
+ <nav class="nav" aria-label="Navegación principal">
+  <button class="nav-btn active" data-page="inicio">Inicio</button>
+  <button class="nav-btn" data-page="contacto">Contacto</button>
+ </nav>
+ <div class="tools">
+  <button class="tool" id="search-open" aria-label="Buscar productos"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 5 5"/></svg></button>
+  <button class="tool cart-tool" id="cart-open" aria-label="Carrito de compra, próximamente" title="Carrito de compra"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span class="cart-count">0</span></button>
+ </div>
+ <div hidden><button id="category-toggle" aria-expanded="false"></button><div id="category-menu"></div><button id="mobile-toggle"></button><div id="mobile-panel"><div id="mobile-category-links"></div></div></div>
+</header>
+<div class="cart-note" id="cart-note" role="status">El carrito de compra se conectará en la siguiente fase.</div>
+<main>
+ <section class="home-hero" id="home-screen"><div class="hero-inner">
+  <div class="hero-copy"><div class="eyebrow">MERCHANDISING PERSONALIZADO</div><h1 class="hero-title">Tu idea en<br>productos<br><span>reales</span></h1><p>Diseña, personaliza y crea tu propio merchandising con la calidad de Project Zero.</p><button class="primary" id="explore-store">Explora las categorías <span>→</span></button></div>
+  <div class="hero-art"><img src="assets/img/banner-productos.png" alt="Productos Project Zero" onerror="this.style.display='none'"></div>
+ </div></section>
+ <section class="benefits" id="home-benefits"><div class="benefit"><span class="benefit-icon">↗</span>Envío rápido</div><div class="benefit"><span class="benefit-icon">✦</span>Alta calidad</div><div class="benefit"><span class="benefit-icon">✎</span>Personalización total</div><div class="benefit"><span class="benefit-icon">◇</span>Regalos únicos</div></section>
+ <section class="screen" id="categories-screen"><div class="screen-head"><span class="kicker">PROJECT ZERO / CATÁLOGO</span><h1 id="category-title">Todos los productos</h1><p class="intro" id="category-description">Explora nuestros productos por categoría.</p></div>
+  <div class="catalog-layout"><aside class="filters"><h2 class="filter-title">Categorías</h2><div class="filter-categories" id="filter-categories"></div></aside>
+   <div class="catalog-main"><div class="catalog-toolbar"><input class="search" id="catalog-search" type="search" placeholder="Buscar productos por nombre o referencia..."><span class="result-count" id="catalog-count"></span></div><div id="catalog-status" class="loading">Preparando catálogo…</div><div class="product-grid" id="product-grid"></div></div>
+  </div>
+ </section>
+ <section class="screen" id="contact-screen"><div class="screen-head"><span class="kicker">PROJECT ZERO / CONTACTO</span><h1>Hablemos de tu proyecto.</h1><p class="intro">Estamos aquí para ayudarte a convertir tus ideas en productos.</p></div>
+  <div class="contact-grid"><article class="contact-card"><small>Teléfono</small><strong>Datos de contacto pendientes</strong></article><article class="contact-card"><small>Correo electrónico</small><strong>Próximamente</strong></article><article class="contact-card"><small>Ubicación</small><strong>Próximamente</strong></article><article class="contact-card"><small>Instagram</small><strong>Próximamente</strong></article><article class="contact-card"><small>Facebook</small><strong>Próximamente</strong></article><article class="contact-card"><small>Horario</small><strong>Próximamente</strong></article></div>
+  <p class="contact-note">Los datos de contacto se conectarán al panel de administración en una siguiente fase. No se han inventado teléfonos, direcciones ni perfiles sociales.</p>
+ </section>
+ <section class="screen" id="product-screen"><button class="detail-back" id="product-back">← Volver al catálogo</button><div class="product-detail">
+  <div class="detail-gallery"><div class="detail-main-image"><img id="product-main-image" alt=""></div><div class="thumbs" id="product-thumbs" aria-label="Más fotografías del producto"></div></div>
+  <div class="detail-info"><div class="breadcrumb" id="product-breadcrumb">PROJECT ZERO / PRODUCTO</div><h1 id="product-name"></h1><div class="detail-price" id="product-price"></div><div class="detail-meta" id="product-meta"></div><div class="detail-label">Descripción del producto</div><div class="detail-description" id="product-description"></div><div class="detail-label">Referencia</div><div class="detail-meta" id="product-sku"></div></div>
+ </div></section>
+</main>
+<footer class="footer"><span>© <span id="year"></span> PROJECT ZERO. Todos los derechos reservados. · V1.7.0</span><span>Tu idea en productos reales.</span></footer>
+<script>
+"use strict";
+const PZ_API_URL="https://script.google.com/macros/s/AKfycbySdM0424e41r33zAjt9EQYS8QwYvB6xH-Pfd4vDu3OkMswipTv40JRqujbP3e3VVM/exec";
+const PZ={categorias:[],productos:[],page:"inicio",categoryId:"",previousCategory:"",search:"",cacheKey:"pz_catalog_v170",loaded:false};
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString("es-ES",{style:"currency",currency:"EUR"}):"Consultar precio";}
+function jsonp(action,timeout=16000){return new Promise((resolve,reject)=>{const cb="pzcb_"+Date.now()+"_"+Math.floor(Math.random()*1e6);const script=document.createElement("script");let timer=setTimeout(()=>finish(new Error("La conexión con el catálogo ha superado el tiempo de espera.")),timeout);function finish(err,data){clearTimeout(timer);delete window[cb];script.remove();err?reject(err):resolve(data);}window[cb]=data=>finish(null,data);script.onerror=()=>finish(new Error("No se pudo conectar con el catálogo."));script.src=PZ_API_URL+"?accion="+encodeURIComponent(action)+"&callback="+cb+"&t="+Date.now();document.head.appendChild(script);});}
+function driveId(url){const s=String(url||"").trim();const m=s.match(/\/file\/d\/([^/?]+)/)||s.match(/\/d\/([^/?]+)/)||s.match(/[?&]id=([^&]+)/);return m?m[1]:"";}
+function imageSources(url){const raw=String(url||"").trim();if(!raw)return[];const id=driveId(raw);return id?["https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1200","https://lh3.googleusercontent.com/d/"+id+"=w1200","https://drive.google.com/uc?export=view&id="+encodeURIComponent(id)]:[raw];}
+function applyImage(img,url){const sources=imageSources(url);if(!sources.length){img.style.visibility="hidden";return;}let i=0;img.onerror=()=>{i++;if(i<sources.length)img.src=sources[i];else{img.style.visibility="hidden";img.alt="Imagen no disponible";}};img.src=sources[0];}
+function showPage(page){PZ.page=page;["home-screen","home-benefits","categories-screen","contact-screen","product-screen"].forEach(id=>$(id).style.display="none");if(page==="inicio"){$("home-screen").style.display="block";$("home-benefits").style.display="grid";}if(page==="categorias")$("categories-screen").style.display="block";if(page==="contacto")$("contact-screen").style.display="block";if(page==="producto")$("product-screen").style.display="block";document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("mobile-panel").classList.remove("open");$("category-menu").classList.remove("open");$("category-toggle").setAttribute("aria-expanded","false");window.scrollTo({top:0,behavior:"smooth"});}
+function categoryById(id){return PZ.categorias.find(c=>String(c.ID_CATEGORIA)===String(id));}
+function renderCategoryMenus(){const menu=$("category-menu"),mobile=$("mobile-category-links"),filters=$("filter-categories");if(!PZ.categorias.length){menu.innerHTML='<button disabled>No hay categorías disponibles</button>';mobile.innerHTML="";filters.innerHTML='<span class="intro">Todavía no hay categorías activas.</span>';return;}
+ menu.innerHTML=PZ.categorias.map(c=>`<button data-cat="${esc(c.ID_CATEGORIA)}">${esc(c.NOMBRE)}</button>`).join("");
+ mobile.innerHTML=PZ.categorias.map(c=>`<button data-cat="${esc(c.ID_CATEGORIA)}">Categoría · ${esc(c.NOMBRE)}</button>`).join("");
+ const parents=PZ.categorias.filter(c=>!c.ID_CATEGORIA_PADRE);const children=PZ.categorias.filter(c=>c.ID_CATEGORIA_PADRE);
+ filters.innerHTML='<button class="filter-category '+(!PZ.categoryId?'active':'')+'" data-cat="all">Todos los productos</button>'+parents.map(c=>`<button class="filter-category ${String(PZ.categoryId)===String(c.ID_CATEGORIA)?'active':''}" data-cat="${esc(c.ID_CATEGORIA)}">${esc(c.NOMBRE)}</button>`).join("")+children.map(c=>`<button class="filter-category child ${String(PZ.categoryId)===String(c.ID_CATEGORIA)?'active':''}" data-cat="${esc(c.ID_CATEGORIA)}">↳ ${esc(c.NOMBRE)}</button>`).join("");
+ document.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>openCategory(b.dataset.cat==="all"?"":b.dataset.cat)));
+}
+function openCategory(id){PZ.categoryId=id;renderCategoryMenus();renderCatalog();const c=categoryById(id);$("category-title").textContent=c?c.NOMBRE:"Todos los productos";$("category-description").textContent=c?(c.DESCRIPCION||"Productos disponibles en esta categoría."):"Explora todos los productos disponibles en PROJECT ZERO.";showPage("categorias");}
+function filteredProducts(){let list=PZ.productos;if(PZ.categoryId)list=list.filter(p=>String(p.ID_CATEGORIA)===String(PZ.categoryId));const q=PZ.search.trim().toLowerCase();if(q)list=list.filter(p=>[p.NOMBRE,p.SKU,p.DESCRIPCION].some(v=>String(v||"").toLowerCase().includes(q)));return list;}
+
+function productImages(p){
+ const result=[];
+ const add=value=>{const url=String(value||"").trim();if(url&&!result.includes(url))result.push(url);};
+ add(p&&p.URL_IMAGEN);
+ if(p&&Array.isArray(p.IMAGENES))p.IMAGENES.forEach(add);
+ return result;
+}
+
+function renderCatalog(){
+ const list=filteredProducts();
+ $("catalog-count").textContent=list.length+(list.length===1?" producto":" productos");
+ $("catalog-status").style.display="none";
+ $("product-grid").innerHTML="";
+ if(!list.length){
+  $("catalog-status").style.display="block";
+  $("catalog-status").className="empty";
+  $("catalog-status").textContent=PZ.productos.length?"No hay productos en esta categoría con ese criterio de búsqueda.":"Todavía no hay productos publicados.";
+  return;
+ }
+ $("product-grid").innerHTML=list.map(p=>{
+  const images=productImages(p);
+  const first=images[0]||"";
+  const cat=categoryById(p.ID_CATEGORIA);
+  const price=Number(p.PRECIO_OFERTA)>0?money(p.PRECIO_OFERTA):money(p.PRECIO);
+  const old=Number(p.PRECIO_OFERTA)>0&&Number(p.PRECIO)>0?`<span class="product-old">${money(p.PRECIO)}</span>`:"";
+  const thumbs=images.length>1?`<div class="product-card-thumbs" aria-label="Fotografías de ${esc(p.NOMBRE)}">${images.map((url,i)=>`<button type="button" class="product-card-thumb ${i===0?"active":""}" data-card-thumb="${i}" data-product-id="${esc(p.ID_PRODUCTO)}" aria-label="Ver fotografía ${i+1}"><img loading="lazy" data-card-thumb-img="${i}" alt=""></button>`).join("")}</div>`:"";
+  return `<article class="product-card" tabindex="0" role="button" data-product="${esc(p.ID_PRODUCTO)}">
+   <div class="product-card-gallery">
+    <div class="product-image">${first?`<img loading="lazy" alt="${esc(p.NOMBRE)}" data-card-main="${esc(p.ID_PRODUCTO)}">`:'<span class="image-placeholder">Imagen próximamente</span>'}</div>
+    ${thumbs}
+   </div>
+   <div class="product-info">
+    <div class="product-category">${esc(cat?.NOMBRE||"PROJECT ZERO")}</div>
+    <h2 class="product-name">${esc(p.NOMBRE)}</h2>
+    <div class="product-sku">Ref. ${esc(p.SKU||"—")}</div>
+    <p class="product-desc">${esc(p.DESCRIPCION||"Descubre todos los detalles de este producto.")}</p>
+    <div class="product-price">${price}${old}</div>
+   </div>
+  </article>`;
+ }).join("");
+
+ document.querySelectorAll("[data-card-main]").forEach(img=>{
+  const p=PZ.productos.find(x=>String(x.ID_PRODUCTO)===String(img.dataset.cardMain));
+  const images=p?productImages(p):[];
+  if(images.length)applyImage(img,images[0]);
+ });
+ document.querySelectorAll("[data-card-thumb-img]").forEach(img=>{
+  const card=img.closest(".product-card");
+  const p=card?PZ.productos.find(x=>String(x.ID_PRODUCTO)===String(card.dataset.product)):null;
+  const images=p?productImages(p):[];
+  applyImage(img,images[Number(img.dataset.cardThumbImg)]);
+ });
+ document.querySelectorAll("[data-card-thumb]").forEach(button=>{
+  button.addEventListener("click",event=>{
+   event.stopPropagation();
+   const card=button.closest(".product-card");
+   const p=card?PZ.productos.find(x=>String(x.ID_PRODUCTO)===String(card.dataset.product)):null;
+   if(!p)return;
+   const images=productImages(p);
+   const index=Number(button.dataset.cardThumb);
+   const main=card.querySelector("[data-card-main]");
+   if(main&&images[index])applyImage(main,images[index]);
+   card.querySelectorAll(".product-card-thumb").forEach(t=>t.classList.toggle("active",t===button));
+  });
+ });
+ document.querySelectorAll("[data-product]").forEach(card=>{
+  const fn=()=>openProduct(card.dataset.product);
+  card.addEventListener("click",fn);
+  card.addEventListener("keydown",event=>{
+   if(event.key==="Enter"||event.key===" "){
+    if(event.target.closest("button"))return;
+    event.preventDefault();fn();
+   }
+  });
+ });
+}
+function openProduct(id){const p=PZ.productos.find(x=>String(x.ID_PRODUCTO)===String(id));if(!p)return;PZ.previousCategory=PZ.categoryId;const cat=categoryById(p.ID_CATEGORIA);$("product-breadcrumb").textContent="PROJECT ZERO / "+(cat?.NOMBRE||"PRODUCTO");$("product-name").textContent=p.NOMBRE||"";$("product-price").textContent=Number(p.PRECIO_OFERTA)>0?money(p.PRECIO_OFERTA):money(p.PRECIO);$("product-meta").textContent=Number(p.PRECIO_OFERTA)>0&&Number(p.PRECIO)>0?"Precio de oferta · Antes "+money(p.PRECIO):"";$("product-description").textContent=p.DESCRIPCION||"Descripción no disponible.";$("product-sku").textContent=p.SKU||"—";
+ let images=productImages(p);$("product-thumbs").innerHTML=images.map((url,i)=>`<button type="button" class="thumb ${i===0?'active':''}" data-thumb="${i}" aria-label="Ver fotografía ${i+1}"><img data-thumb-img="${i}" alt=""></button>`).join("");const mainImg=$("product-main-image");mainImg.style.visibility=images.length?"visible":"hidden";if(images.length)applyImage(mainImg,images[0]);document.querySelectorAll("[data-thumb-img]").forEach(img=>applyImage(img,images[Number(img.dataset.thumbImg)]));document.querySelectorAll("[data-thumb]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".thumb").forEach(t=>t.classList.remove("active"));b.classList.add("active");mainImg.style.visibility="visible";applyImage(mainImg,images[Number(b.dataset.thumb)]);}));showPage("producto");}
+async function loadCatalog(){try{const data=await jsonp("obtenerCatalogoPublico");if(!data||data.correcto!==true)throw new Error(data?.mensaje||"El catálogo devolvió una respuesta no válida.");PZ.categorias=Array.isArray(data.categorias)?data.categorias:[];PZ.productos=Array.isArray(data.productos)?data.productos:[];PZ.loaded=true;try{localStorage.setItem(PZ.cacheKey,JSON.stringify({time:Date.now(),categorias:PZ.categorias,productos:PZ.productos}));}catch(e){}renderCategoryMenus();if(PZ.page==="categorias")renderCatalog();}catch(error){if(!PZ.loaded){$("catalog-status").className="error";$("catalog-status").textContent="No se ha podido cargar el catálogo. "+error.message;}console.error("PROJECT ZERO catálogo:",error);}}
+function loadCache(){try{const raw=localStorage.getItem(PZ.cacheKey);if(!raw)return false;const cache=JSON.parse(raw);if(Date.now()-cache.time>6*60*60*1000)return false;PZ.categorias=cache.categorias||[];PZ.productos=cache.productos||[];PZ.loaded=true;renderCategoryMenus();return true;}catch(e){return false;}}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+$("logo-home").addEventListener("click",e=>{e.preventDefault();showPage("inicio");});
+
+$("cart-open").addEventListener("click",()=>$("cart-note").classList.toggle("open"));
+$("explore-store").addEventListener("click",()=>openCategory(""));
+$("catalog-search").addEventListener("input",e=>{PZ.search=e.target.value;renderCatalog();});
+$("search-open").addEventListener("click",()=>{openCategory("");$("catalog-search").focus();});
+$("product-back").addEventListener("click",()=>openCategory(PZ.previousCategory));
+$("year").textContent=new Date().getFullYear();
+loadCache();loadCatalog();
+</script>
+</body>
+</html>
