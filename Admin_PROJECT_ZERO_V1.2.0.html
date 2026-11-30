@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111a2b">
+  <title>PROJECT ZERO | Administración</title>
+  <style>
+    /* =========================================================
+       PROJECT ZERO — ADMINISTRACIÓN
+       ADMINISTRACIÓN V1.2.0
+       Panel administrativo servido desde Google Apps Script.
+       ========================================================= */
+
+    /* 01 · CONFIGURACIÓN GLOBAL */
+    :root {
+      --navy: #111a2b;
+      --navy-2: #17243a;
+      --blue: #1769c2;
+      --blue-2: #2585e8;
+      --ink: #172033;
+      --muted: #748096;
+      --line: #e5eaf2;
+      --surface: #ffffff;
+      --canvas: #f3f6fb;
+      --green: #159447;
+      --shadow: 0 8px 26px rgba(27, 45, 76, .07);
+      --radius: 17px;
+      --sidebar-width: 278px;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    button { font: inherit; }
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(37, 133, 232, .35);
+      outline-offset: 3px;
+    }
+
+    /* 02 · ESTRUCTURA PRINCIPAL */
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      width: var(--sidebar-width);
+      padding: 22px 16px 18px;
+      color: #fff;
+      background: linear-gradient(180deg, var(--navy), #101a2b 75%, #17243a);
+      overflow-y: auto;
+    }
+    .main-area {
+      min-height: 100vh;
+      margin-left: var(--sidebar-width);
+    }
+    .main-content {
+      width: min(100%, 1700px);
+      margin: 0 auto;
+      padding: 18px 20px 30px;
+    }
+
+    /* 03 · MARCA Y NAVEGACIÓN LATERAL */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 3px 8px 27px;
+    }
+    .brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      place-items: center;
+      border: 1.5px solid rgba(255,255,255,.85);
+      border-radius: 15px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -2px;
+    }
+    .brand-name { font-size: 20px; font-weight: 800; letter-spacing: .3px; }
+    .brand-subtitle { margin-top: 3px; color: #b7c3d8; font-size: 12px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      min-height: 47px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 11px;
+      color: #e8eef8;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    .nav-link:hover { background: rgba(255,255,255,.09); }
+    .nav-link:active { transform: scale(.99); }
+    .nav-link.active {
+      color: #fff;
+      background: linear-gradient(100deg, #176bc3, #0874d8);
+      box-shadow: 0 6px 16px rgba(0, 94, 190, .22);
+    }
+    .nav-icon { width: 23px; text-align: center; font-size: 19px; }
+    .sidebar-spacer { flex: 1; min-height: 24px; }
+    .admin-profile {
+      margin-top: 20px;
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 13px;
+      background: linear-gradient(120deg, #48216e, #30204e);
+    }
+    .profile-row { display: flex; align-items: center; gap: 10px; }
+    .crown { font-size: 25px; }
+    .profile-role { font-weight: 800; font-size: 14px; }
+    .profile-email { margin-top: 3px; color: #ded4f0; font-size: 11px; overflow-wrap: anywhere; }
+    .app-version {
+      margin-top: 10px;
+      color: #aebbd0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .5px;
+    }
+    .logout-button {
+      width: 100%;
+      margin-top: 11px;
+      padding: 11px;
+      border: 1px solid rgba(210,220,240,.3);
+      border-radius: 10px;
+      color: #fff;
+      background: rgba(255,255,255,.04);
+      cursor: pointer;
+    }
+
+    /* 04 · BARRA SUPERIOR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 66px;
+      padding: 10px 22px;
+      border-bottom: 1px solid rgba(220,227,238,.85);
+      background: rgba(255,255,255,.94);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-left, .topbar-actions { display: flex; align-items: center; gap: 13px; }
+    .page-title { margin: 0; font-size: 25px; letter-spacing: -.6px; }
+    .icon-button, .outline-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid #dce3ed;
+      border-radius: 12px;
+      color: #263248;
+      background: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .icon-button { width: 41px; padding: 0; font-size: 18px; }
+    .outline-button:hover, .icon-button:hover { background: #f5f8fc; }
+    .avatar {
+      display: inline-grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: #17243a;
+      font-weight: 800;
+    }
+    .account-label { font-size: 13px; font-weight: 700; }
+    .menu-toggle { display: none; }
+
+    /* 05 · BANNER PRINCIPAL */
+    .season-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 176px;
+      margin: 1px 0 20px;
+      padding: 24px;
+      overflow: hidden;
+      border-radius: 19px;
+      color: #fff;
+      text-align: center;
+      background:
+        radial-gradient(circle at 16% 20%, rgba(183,225,255,.42) 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 70%, rgba(255,255,255,.55) 0 2px, transparent 3px),
+        radial-gradient(circle at 35% 78%, rgba(255,255,255,.42) 0 1px, transparent 3px),
+        linear-gradient(112deg, #092b4d 0%, #145b91 48%, #102e50 100%);
+      box-shadow: var(--shadow);
+    }
+    .season-banner::before, .season-banner::after {
+      position: absolute;
+      color: rgba(255,255,255,.68);
+      content: "❄  ✧  ❄  ✦  ❄";
+      font-size: 27px;
+      letter-spacing: 12px;
+      pointer-events: none;
+    }
+    .season-banner::before { top: 20px; left: 22px; transform: rotate(-12deg); }
+    .season-banner::after { right: 18px; bottom: 18px; transform: rotate(9deg); }
+    .banner-content { position: relative; z-index: 1; }
+    .banner-symbol { margin-bottom: 3px; font-size: 34px; }
+    .banner-title { margin: 0; font-family: Georgia, serif; font-size: clamp(29px, 4vw, 43px); letter-spacing: 4px; }
+    .banner-subtitle { margin: 6px 0 0; color: #e3f2ff; font-size: 15px; }
+
+    /* 06 · BIENVENIDA Y ESTADO */
+    .welcome-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 2px 16px;
+    }
+    .welcome-copy { display: flex; align-items: center; gap: 12px; }
+    .welcome-crown { font-size: 33px; }
+    .welcome-title { margin: 0; font-size: 24px; letter-spacing: -.6px; }
+    .welcome-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .welcome-meta { display: flex; align-items: center; gap: 9px; }
+    .date-pill, .published-pill, .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 37px;
+      padding: 0 12px;
+      border: 1px solid #dfe6f0;
+      border-radius: 999px;
+      background: #fff;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .published-pill { border-color: #c9efd5; color: #087c36; background: #dcf8e4; font-weight: 750; }
+    .demo-pill { border-color: #f4dfaa; color: #855c08; background: #fff6df; font-weight: 700; }
+
+    /* 07 · TARJETAS DE INDICADORES */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 13px;
+      margin-bottom: 17px;
+    }
+    .metric-card {
+      position: relative;
+      min-height: 105px;
+      padding: 15px;
+      border: 1px solid rgba(220,228,239,.65);
+      border-radius: 16px;
+      box-shadow: 0 4px 14px rgba(25,45,75,.035);
+    }
+    .metric-card.blue { background: linear-gradient(135deg,#e1f3ff,#d6edff); }
+    .metric-card.purple { background: linear-gradient(135deg,#f0eaff,#e9e3ff); }
+    .metric-card.orange { background: linear-gradient(135deg,#fff1e4,#ffead9); }
+    .metric-card.green { background: linear-gradient(135deg,#e4f9e9,#d9f5e1); }
+    .metric-card.pink { background: linear-gradient(135deg,#ffedf5,#ffe4f0); }
+    .metric-top { display: flex; align-items: center; gap: 10px; }
+    .metric-icon {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      flex: 0 0 39px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,.65);
+      font-size: 20px;
+    }
+    .metric-label { font-size: 12px; font-weight: 750; }
+    .metric-value { margin-top: 2px; font-size: 26px; font-weight: 850; letter-spacing: -.8px; }
+    .metric-note { margin: 7px 0 0 49px; color: #16763b; font-size: 11px; font-weight: 700; }
+
+    /* 08 · PANELES DE INFORMACIÓN */
+    .middle-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(230px, .85fr) minmax(270px, 1fr);
+      gap: 13px;
+      margin-bottom: 14px;
+    }
+    .panel {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 4px 16px rgba(25,45,75,.035);
+    }
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-title { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 16px; }
+    .panel-title-icon { font-size: 19px; }
+    .sales-total { text-align: right; font-size: 19px; font-weight: 850; white-space: nowrap; }
+    .growth { display: inline-block; margin-top: 4px; padding: 4px 8px; border-radius: 99px; color: #087b36; background: #dcf8e4; font-size: 11px; font-weight: 800; }
+    .chart-wrap { width: 100%; height: 177px; }
+    .chart-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .order-list { display: grid; gap: 8px; }
+    .order-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 38px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: #f2f6fc;
+      font-size: 12px;
+    }
+    .order-name { display: flex; align-items: center; gap: 8px; }
+    .order-count { font-weight: 850; }
+    .campaign-list { display: grid; gap: 12px; }
+    .campaign-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .campaign-thumb {
+      display: grid;
+      width: 58px;
+      height: 52px;
+      flex: 0 0 58px;
+      place-items: center;
+      border-radius: 10px;
+      color: #fff;
+      background: linear-gradient(135deg,#a7d4ee,#315b89);
+      font-size: 24px;
+    }
+    .campaign-thumb.red { background: linear-gradient(135deg,#e5a3a3,#9e2f3d); }
+    .campaign-info { min-width: 0; flex: 1; }
+    .campaign-name { font-size: 12px; font-weight: 800; }
+    .campaign-date { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .active-tag { display: inline-block; margin-top: 4px; padding: 3px 7px; border-radius: 99px; color: #087b36; background: #dcf8e4; font-size: 10px; font-weight: 800; }
+
+    /* 09 · ACTIVIDAD Y ACCESOS RÁPIDOS */
+    .bottom-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr); gap: 13px; }
+    .activity-list { display: grid; }
+    .activity-row {
+      display: grid;
+      grid-template-columns: 29px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      min-height: 38px;
+      border-bottom: 1px solid #edf0f5;
+      font-size: 11px;
+    }
+    .activity-row:last-child { border-bottom: 0; }
+    .activity-icon { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 50%; background: #e5f4ff; font-size: 14px; }
+    .activity-time { color: var(--muted); white-space: nowrap; }
+    .quick-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 105px;
+      padding: 9px 5px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: #172033;
+      background: #e8f3ff;
+      cursor: pointer;
+      text-align: center;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .quick-action:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(20,50,90,.09); }
+    .quick-action:nth-child(2) { background: #f0eaff; }
+    .quick-action:nth-child(3) { background: #e3f8e9; }
+    .quick-action:nth-child(4) { background: #fff0e3; }
+    .quick-action:nth-child(5) { background: #ffeaf4; }
+    .quick-action:nth-child(6) { background: #eeeaff; }
+    .quick-action:nth-child(7) { background: #e3f8e9; }
+    .quick-icon { font-size: 24px; }
+    .quick-label { font-size: 11px; font-weight: 750; line-height: 1.25; }
+
+
+    /* 11 · MÓDULO PRODUCTOS */
+    [hidden] { display:none !important; }
+    .products-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:4px 2px 18px; }
+    .products-heading h2 { margin:0; font-size:24px; letter-spacing:-.5px; }
+    .products-heading p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .primary-button { min-height:42px; padding:0 16px; border:0; border-radius:11px; color:#fff; background:linear-gradient(100deg,#176bc3,#0874d8); font-weight:750; cursor:pointer; }
+    .primary-button:disabled { opacity:.6; cursor:wait; }
+    .products-toolbar { display:flex; gap:10px; margin-bottom:13px; }
+    .products-toolbar input,.product-form-grid input,.product-form-grid select,.product-form-grid textarea { width:100%; min-height:42px; padding:10px 12px; border:1px solid #dce3ed; border-radius:10px; color:var(--ink); background:#fff; font:inherit; }
+    .products-toolbar input { flex:1; min-width:0; }
+    .product-form-grid textarea { min-height:92px; resize:vertical; }
+    .product-feedback { margin:0 0 12px; font-size:13px; }
+    .product-feedback:not(:empty) { padding:11px 13px; border-radius:10px; background:#edf5ff; color:#174f86; }
+    .product-feedback.error { background:#fff0ef; color:#a32b25; }
+    .product-feedback.success { background:#e9f8ee; color:#176b35; }
+    .product-form-panel { margin-bottom:14px; }
+    .text-button { border:0; background:transparent; color:#176bc3; font-weight:700; cursor:pointer; }
+    .product-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .product-form-grid label { display:grid; gap:7px; color:#354258; font-size:12px; font-weight:750; }
+    .product-form-grid .wide-field { grid-column:1/-1; }
+    .field-help { color:var(--muted); font-size:11px; font-weight:400; }
+    .image-preview-list { display:flex; flex-wrap:wrap; gap:10px; margin-top:5px; }
+    .image-preview-item { width:92px; height:92px; overflow:hidden; border:1px solid var(--line); border-radius:10px; background:#f4f7fb; }
+    .image-preview-item img { width:100%; height:100%; object-fit:cover; }
+    .form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:18px; }
+    .products-total { color:var(--muted); font-size:12px; }
+    .products-list { display:grid; gap:9px; }
+    .product-row { display:grid; grid-template-columns:62px minmax(0,1fr) auto; align-items:center; gap:13px; padding:10px; border:1px solid #edf0f5; border-radius:12px; }
+    .product-row-image { width:62px; height:62px; border-radius:9px; object-fit:cover; background:#f0f3f8; }
+    .product-row-name { font-size:13px; font-weight:800; }
+    .product-row-meta { margin-top:5px; color:var(--muted); font-size:11px; }
+    .product-row-price { font-size:13px; font-weight:800; white-space:nowrap; }
+    .empty-products { padding:28px 12px; color:var(--muted); text-align:center; font-size:13px; }
+\n    /* 12 · ESTADOS, AVISOS Y RESPONSIVE */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      max-width: min(380px, calc(100vw - 40px));
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #fff;
+      background: #17243a;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: .2s ease;
+      font-size: 13px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-overlay { display: none; }
+
+    @media (max-width: 1250px) {
+      :root { --sidebar-width: 245px; }
+      .metrics-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .middle-grid { grid-template-columns: minmax(0,1.3fr) minmax(220px,.8fr); }
+      .campaign-panel { grid-column: 1 / -1; }
+      .campaign-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .quick-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    }
+    @media (max-width: 850px) {
+      :root { --sidebar-width: 278px; }
+      .sidebar { transform: translateX(-105%); transition: transform .22s ease; }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-overlay.show { position: fixed; inset: 0; z-index: 25; display: block; background: rgba(8,16,30,.45); }
+      .main-area { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .middle-grid { grid-template-columns: 1fr 1fr; }
+      .sales-panel { grid-column: 1 / -1; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .welcome-row { align-items: flex-start; flex-direction: column; }
+      .welcome-meta { flex-wrap: wrap; }
+      .topbar { padding: 10px 15px; }
+      .main-content { padding: 15px; }
+    }
+    @media (max-width: 560px) {
+      .topbar { gap: 8px; }
+      .page-title { font-size: 20px; }
+      .topbar-actions { gap: 6px; }
+      .topbar-actions .outline-button { min-height: 36px; padding: 0 8px; font-size: 11px; }
+      .account-label, .account-chevron, .notification-button { display: none; }
+      .main-content { padding: 12px; }
+      .season-banner { min-height: 145px; padding: 18px 12px; }
+      .banner-title { font-size: 28px; letter-spacing: 2px; }
+      .banner-subtitle { font-size: 12px; }
+      .welcome-title { font-size: 20px; }
+      .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      .metric-card { min-height: 100px; padding: 11px; }
+      .metric-value { font-size: 23px; }
+      .metric-note { margin-left: 0; font-size: 10px; }
+      .middle-grid { grid-template-columns: 1fr; }
+      .sales-panel, .campaign-panel { grid-column: auto; }
+      .campaign-list { grid-template-columns: 1fr; }
+      .quick-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .quick-action { min-height: 85px; }
+      .activity-row { grid-template-columns: 27px minmax(0,1fr); }
+      .activity-time { grid-column: 2; margin-top: -7px; }
+      .date-pill, .published-pill, .demo-pill { min-height: 33px; font-size: 10px; }
+      .products-heading { align-items:flex-start; flex-direction:column; }
+      .products-toolbar { flex-direction:column; }
+      .product-form-grid { grid-template-columns:1fr; }
+      .product-form-grid .wide-field { grid-column:auto; }
+      .product-row { grid-template-columns:52px minmax(0,1fr); }
+      .product-row-image { width:52px; height:52px; }
+      .product-row-price { grid-column:2; margin-top:-7px; }
+      .form-actions { flex-direction:column-reverse; }
+      .form-actions button { width:100%; }
+    }
+  </style>
+  <meta name="project-zero-version" content="V1.2.0">
+</head>
+<body>
+  <!-- 11 · ESTRUCTURA HTML DEL PANEL -->
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PZ</div>
+        <div>
+          <div class="brand-name">PROJECT ZERO</div>
+          <div class="brand-subtitle">Administración de la tienda</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Secciones administrativas">
+        <button class="nav-link active" data-section="Dashboard"><span class="nav-icon">▣</span>Dashboard</button>
+        <button class="nav-link" data-section="Productos"><span class="nav-icon">◇</span>Productos</button>
+        <button class="nav-link" data-section="Categorías"><span class="nav-icon">▱</span>Categorías</button>
+        <button class="nav-link" data-section="Imágenes y archivos"><span class="nav-icon">▧</span>Imágenes y archivos</button>
+        <button class="nav-link" data-section="Diseño de la tienda"><span class="nav-icon">✎</span>Diseño de la tienda</button>
+        <button class="nav-link" data-section="Campañas y temporadas"><span class="nav-icon">♧</span>Campañas y temporadas</button>
+        <button class="nav-link" data-section="Proveedores"><span class="nav-icon">▣</span>Proveedores</button>
+        <button class="nav-link" data-section="Pedidos y ventas"><span class="nav-icon">🛒</span>Pedidos y ventas</button>
+        <button class="nav-link" data-section="Usuarios y permisos"><span class="nav-icon">♙</span>Usuarios y permisos</button>
+        <button class="nav-link" data-section="Configuración"><span class="nav-icon">⚙</span>Configuración</button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="admin-profile">
+        <div class="profile-row">
+          <span class="crown" aria-hidden="true">👑</span>
+          <div>
+            <div class="profile-role">SUPERADMIN</div>
+            <div class="profile-email">novoanana@gmail.com</div>
+          </div>
+        </div>
+      </div>
+      <button class="logout-button" id="logoutButton" type="button">⇥ &nbsp; Cerrar sesión</button>
+      <div class="app-version">PROJECT ZERO · V1.2.0</div>
+    </aside>
+
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú">☰</button>
+          <h1 class="page-title" id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="outline-button" id="previewButton" type="button">Vista previa de la tienda ↗</button>
+          <button class="outline-button" id="draftButton" type="button">▤ Borradores (0)</button>
+          <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notificaciones">♧</button>
+          <span class="avatar" aria-label="PROJECT ZERO">PZ</span>
+          <span class="account-label">PROJECT ZERO</span>
+          <span class="account-chevron">⌄</span>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="dashboardView">\n        <section class="season-banner" aria-label="Banner de temporada de demostración">
+          <div class="banner-content">
+            <div class="banner-symbol" aria-hidden="true">♧</div>
+            <h2 class="banner-title">PROJECT ZERO</h2>
+            <p class="banner-subtitle">Tienda online de productos personalizados</p>
+          </div>
+        </section>
+
+        <section class="welcome-row">
+          <div class="welcome-copy">
+            <span class="welcome-crown" aria-hidden="true">👑</span>
+            <div>
+              <h2 class="welcome-title">Bienvenido, SUPERADMIN</h2>
+              <p class="welcome-subtitle">Aquí tendrás un resumen del estado de tu tienda.</p>
+            </div>
+          </div>
+          <div class="welcome-meta">
+            <span class="date-pill">▦ &nbsp; Panel de demostración</span>
+            <span class="demo-pill">● Datos de ejemplo</span>
+          </div>
+        </section>
+
+        <section class="metrics-grid" aria-label="Indicadores de ejemplo">
+          <article class="metric-card blue">
+            <div class="metric-top"><span class="metric-icon">◇</span><div><div class="metric-label">Productos</div><div class="metric-value">—</div></div></div>
+            <p class="metric-note">Pendiente de conectar</p>
+          </article>
+          <article class="metric-card purple">
+            <div class="metric-top"><span class="metric-icon">◆</span><div><div class="metric-label">Categorías</div><div class="metric-value">—</div></div></div>
+            <p class="metric-note">Pendiente de conectar</p>
+          </article>
+          <article class="metric-card orange">
+            <div class="metric-top"><span class="metric-icon">🛒</span><div><div class="metric-label">Pedidos</div><div class="metric-value">—</div></div></div>
+            <p class="metric-note">Pendiente de conectar</p>
+          </article>
+          <article class="metric-card green">
+            <div class="metric-top"><span class="metric-icon">▱</span><div><div class="metric-label">Stock</div><div class="metric-value">—</div></div></div>
+            <p class="metric-note">Pendiente de conectar</p>
+          </article>
+          <article class="metric-card pink">
+            <div class="metric-top"><span class="metric-icon">⚑</span><div><div class="metric-label">Campañas activas</div><div class="metric-value">—</div></div></div>
+            <p class="metric-note">Pendiente de conectar</p>
+          </article>
+        </section>
+
+        <section class="middle-grid">
+          <article class="panel sales-panel">
+            <div class="panel-heading">
+              <h3 class="panel-title"><span class="panel-title-icon">⌁</span>Ventas (últimos 30 días)</h3>
+              <div class="sales-total">—<br><span class="growth">Datos pendientes</span></div>
+            </div>
+            <div class="chart-wrap" aria-label="Gráfico pendiente de conectar">
+              <svg viewBox="0 0 560 190" role="img" aria-label="Gráfico ilustrativo sin datos">
+                <g stroke="#e8edf5" stroke-width="1">
+                  <path d="M48 18H548 M48 55H548 M48 92H548 M48 129H548 M48 166H548"/>
+                </g>
+                <g fill="#8290a5" font-size="10">
+                  <text x="4" y="21">—</text><text x="4" y="58">—</text><text x="4" y="95">—</text><text x="4" y="132">—</text><text x="4" y="169">—</text>
+                  <text x="48" y="185">Inicio</text><text x="510" y="185">Final</text>
+                </g>
+                <path d="M48 130 L110 118 L170 126 L230 88 L290 101 L350 64 L410 80 L470 48 L548 34 L548 166 L48 166Z" fill="#dceeff" opacity=".8"/>
+                <path d="M48 130 L110 118 L170 126 L230 88 L290 101 L350 64 L410 80 L470 48 L548 34" fill="none" stroke="#2585e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <g fill="#fff" stroke="#2585e8" stroke-width="2">
+                  <circle cx="48" cy="130" r="4"/><circle cx="110" cy="118" r="4"/><circle cx="170" cy="126" r="4"/><circle cx="230" cy="88" r="4"/><circle cx="290" cy="101" r="4"/><circle cx="350" cy="64" r="4"/><circle cx="410" cy="80" r="4"/><circle cx="470" cy="48" r="4"/><circle cx="548" cy="34" r="4"/>
+                </g>
+              </svg>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading"><h3 class="panel-title"><span class="panel-title-icon">🛒</span>Estado de pedidos</h3></div>
+            <div class="order-list">
+              <div class="order-row"><span class="order-name">🕒 Pendientes</span><strong class="order-count">—</strong></div>
+              <div class="order-row"><span class="order-name">📦 En preparación</span><strong class="order-count">—</strong></div>
+              <div class="order-row"><span class="order-name">🚚 Enviados</span><strong class="order-count">—</strong></div>
+              <div class="order-row"><span class="order-name">🟢 Completados</span><strong class="order-count">—</strong></div>
+            </div>
+          </article>
+
+          <article class="panel campaign-panel">
+            <div class="panel-heading"><h3 class="panel-title"><span class="panel-title-icon">▦</span>Campañas y temporadas</h3></div>
+            <div class="campaign-list">
+              <div class="campaign-item">
+                <div class="campaign-thumb">❄</div>
+                <div class="campaign-info"><div class="campaign-name">Decoración de invierno</div><span class="active-tag">Ejemplo</span><div class="campaign-date">Fechas por configurar</div></div>
+              </div>
+              <div class="campaign-item">
+                <div class="campaign-thumb red">🎁</div>
+                <div class="campaign-info"><div class="campaign-name">Próxima campaña</div><span class="active-tag" style="color:#805b09;background:#fff2cf">Borrador futuro</span><div class="campaign-date">Sin programar</div></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="panel">
+            <div class="panel-heading"><h3 class="panel-title"><span class="panel-title-icon">⌁</span>Actividad reciente</h3></div>
+            <div class="activity-list">
+              <div class="activity-row"><span class="activity-icon">＋</span><span>La actividad aparecerá al conectar el sistema</span><span class="activity-time">—</span></div>
+              <div class="activity-row"><span class="activity-icon">✎</span><span>Ediciones y publicaciones</span><span class="activity-time">—</span></div>
+              <div class="activity-row"><span class="activity-icon">▧</span><span>Archivos multimedia añadidos</span><span class="activity-time">—</span></div>
+              <div class="activity-row"><span class="activity-icon">⚑</span><span>Campañas y temporadas</span><span class="activity-time">—</span></div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading"><h3 class="panel-title"><span class="panel-title-icon">▦</span>Accesos rápidos</h3></div>
+            <div class="quick-grid">
+              <button class="quick-action" data-section="Productos" type="button"><span class="quick-icon">◇</span><span class="quick-label">Nuevo<br>producto</span></button>
+              <button class="quick-action" data-section="Categorías" type="button"><span class="quick-icon">◆</span><span class="quick-label">Nueva<br>categoría</span></button>
+              <button class="quick-action" data-section="Imágenes y archivos" type="button"><span class="quick-icon">▧</span><span class="quick-label">Subir<br>imágenes</span></button>
+              <button class="quick-action" data-section="Diseño de la tienda" type="button"><span class="quick-icon">✎</span><span class="quick-label">Editar<br>diseño</span></button>
+              <button class="quick-action" data-section="Campañas y temporadas" type="button"><span class="quick-icon">⚑</span><span class="quick-label">Crear<br>campaña</span></button>
+              <button class="quick-action" id="quickPreview" type="button"><span class="quick-icon">◉</span><span class="quick-label">Vista<br>previa</span></button>
+              <button class="quick-action" id="quickPublish" type="button"><span class="quick-icon">⇧</span><span class="quick-label">Publicar<br>cambios</span></button>
+            </div>
+          </article>
+        </section>
+        </div>
+
+        <section id="productsView" hidden>
+          <div class="products-heading">
+            <div><h2>Catálogo de productos</h2><p>Administra los artículos y sus fotografías.</p></div>
+            <button class="primary-button" id="newProductButton" type="button">＋ Nuevo producto</button>
+          </div>
+          <div class="products-toolbar">
+            <input id="productSearch" type="search" placeholder="Buscar por nombre o referencia..." aria-label="Buscar productos">
+            <button class="outline-button" id="refreshProductsButton" type="button">↻ Actualizar</button>
+          </div>
+          <div id="productFeedback" class="product-feedback" role="status" aria-live="polite"></div>
+          <section id="productFormPanel" class="panel product-form-panel" hidden>
+            <div class="panel-heading"><h3 class="panel-title">Nuevo producto</h3><button class="text-button" id="cancelProductButton" type="button">Cancelar</button></div>
+            <form id="productForm">
+              <div class="product-form-grid">
+                <label>Nombre del producto *<input name="NOMBRE" required maxlength="180" placeholder="Ej. Sudadera PROJECT ZERO"></label>
+                <label>Referencia / SKU<input name="SKU" maxlength="80" placeholder="Ej. PZ-SUD-001"></label>
+                <label>Precio (€) *<input name="PRECIO" type="number" min="0" step="0.01" required placeholder="0,00"></label>
+                <label>Precio de oferta (€)<input name="PRECIO_OFERTA" type="number" min="0" step="0.01" placeholder="Opcional"></label>
+                <label>Stock<input name="STOCK" type="number" min="0" step="1" placeholder="Opcional"></label>
+                <label>Categoría<select name="ID_CATEGORIA" id="productCategory"><option value="">Sin categoría</option></select></label>
+                <label class="wide-field">Descripción<textarea name="DESCRIPCION" rows="3" maxlength="3000" placeholder="Describe el producto..."></textarea></label>
+                <label>Tallas<input name="TALLAS" placeholder="Ej. S, M, L, XL"></label>
+                <label>Colores<input name="COLORES" placeholder="Ej. Negro, blanco, azul"></label>
+                <label class="wide-field">Fotografías del producto
+                  <input id="productImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                  <span class="field-help">Hasta 6 imágenes. JPG, PNG, WEBP o GIF. Máximo 5 MB por imagen.</span>
+                  <div id="imagePreviewList" class="image-preview-list"></div>
+                </label>
+              </div>
+              <div class="form-actions"><button class="outline-button" id="cancelProductButtonBottom" type="button">Cancelar</button><button class="primary-button" id="saveProductButton" type="submit">Guardar producto</button></div>
+            </form>
+          </section>
+          <section class="panel products-list-panel">
+            <div class="panel-heading"><h3 class="panel-title">Productos registrados</h3><span id="productsTotal" class="products-total">0 productos</span></div>
+            <div id="productsList" class="products-list"><div class="empty-products">Abre Productos para cargar el catálogo.</div></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 12 · JAVASCRIPT DE NAVEGACIÓN -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+      const sidebar=document.getElementById("sidebar"), overlay=document.getElementById("mobileOverlay");
+      const title=document.getElementById("pageTitle"), toast=document.getElementById("toast");
+      const dashboardView=document.getElementById("dashboardView"), productsView=document.getElementById("productsView");
+      const formPanel=document.getElementById("productFormPanel"), form=document.getElementById("productForm");
+      const feedback=document.getElementById("productFeedback"), list=document.getElementById("productsList");
+      const total=document.getElementById("productsTotal"), filesInput=document.getElementById("productImages");
+      const previews=document.getElementById("imagePreviewList");
+      let toastTimer, products=[], selectedFiles=[];
+      function message(text){toast.textContent=text;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2800);}
+      function feedbackMessage(text,type=""){feedback.textContent=text;feedback.className="product-feedback"+(type?" "+type:"");}
+
+      // Comunicación directa con Apps Script: el panel se sirve desde el mismo proyecto.
+      // Las funciones del servidor comprueban los permisos en USUARIOS_ADMIN.
+      function llamarServidor(accion,datos){
+        return new Promise((resolve,reject)=>{
+          if(!window.google || !google.script || !google.script.run){
+            reject(new Error("El panel no se está ejecutando desde Google Apps Script. Abre la dirección de administración terminada en /exec?vista=admin."));
+            return;
+          }
+          const llamada=google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(error=>reject(new Error(error && error.message ? error.message : "Apps Script no pudo completar la operación.")));
+          if(accion==="obtenerProductos") llamada.adminObtenerProductos();
+          else if(accion==="obtenerCategorias") llamada.adminObtenerCategorias();
+          else if(accion==="crearProducto") llamada.adminCrearProducto(datos || {});
+          else reject(new Error("Operación administrativa no reconocida."));
+        });
+      }
+      function closeMenu(){sidebar.classList.remove("open");overlay.classList.remove("show");}
+      function selectSection(name){
+        document.querySelectorAll(".nav-link").forEach(button=>button.classList.toggle("active",button.dataset.section===name));
+        title.textContent=name;closeMenu();
+        if(name==="Dashboard"){productsView.hidden=true;dashboardView.hidden=false;window.scrollTo({top:0,behavior:"smooth"});return;}
+        if(name==="Productos"){dashboardView.hidden=true;productsView.hidden=false;loadProducts();loadCategories();return;}
+        message(name+": pantalla pendiente de desarrollo. No se ha realizado ningún cambio.");
+      }
+      async function loadProducts(){
+        list.innerHTML='<div class="empty-products">Cargando productos...</div>';feedbackMessage("");
+        try{const r=await llamarServidor("obtenerProductos");if(!r.correcto)throw new Error(r.mensaje||"No se pudieron leer los productos.");products=Array.isArray(r.productos)?r.productos:[];renderProducts();}
+        catch(e){list.innerHTML='<div class="empty-products">No se han podido cargar los productos.</div>';feedbackMessage(e.message,"error");}
+      }
+      async function loadCategories(){
+        const select=document.getElementById("productCategory");
+        try{const r=await llamarServidor("obtenerCategorias");if(!r.correcto)throw new Error(r.mensaje||"No se pudieron leer las categorías.");select.innerHTML='<option value="">Sin categoría</option>';(r.categorias||[]).forEach(c=>{const o=document.createElement("option");o.value=c.ID_CATEGORIA||"";o.textContent=c.NOMBRE||"Categoría sin nombre";select.appendChild(o);});}
+        catch(e){feedbackMessage("No se pudieron cargar las categorías: "+e.message,"error");}
+      }
+      function renderProducts(){
+        const q=document.getElementById("productSearch").value.trim().toLowerCase();
+        const filtered=products.filter(p=>String(p.NOMBRE||"").toLowerCase().includes(q)||String(p.SKU||"").toLowerCase().includes(q));
+        total.textContent=filtered.length+(filtered.length===1?" producto":" productos");
+        list.replaceChildren();
+        if(!filtered.length){list.innerHTML='<div class="empty-products">Todavía no hay productos registrados. Pulsa «Nuevo producto» para crear el primero.</div>';return;}
+        filtered.forEach(p=>{
+          const row=document.createElement("article");row.className="product-row";
+          const img=document.createElement("img");img.className="product-row-image";img.alt="";img.src=p.URL_IMAGEN||"";
+          if(!p.URL_IMAGEN)img.style.visibility="hidden";
+          const info=document.createElement("div"),name=document.createElement("div"),meta=document.createElement("div");
+          name.className="product-row-name";name.textContent=p.NOMBRE||"Producto sin nombre";
+          meta.className="product-row-meta";meta.textContent=(p.SKU?"Ref. "+p.SKU+" · ":"")+"Stock: "+(p.STOCK===""||p.STOCK==null?"—":p.STOCK);
+          info.append(name,meta);
+          const price=document.createElement("div");price.className="product-row-price";price.textContent=Number(p.PRECIO||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+          row.append(img,info,price);list.appendChild(row);
+        });
+      }
+      function showForm(show){formPanel.hidden=!show;if(show)formPanel.scrollIntoView({behavior:"smooth",block:"start"});}
+      function fileToBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({nombre:file.name,mimeType:file.type,base64:String(reader.result).split(",")[1]});reader.onerror=()=>reject(new Error("No se pudo leer "+file.name));reader.readAsDataURL(file);});}
+      function sameImage(a,b){
+        return a.name===b.name && a.size===b.size && a.lastModified===b.lastModified && a.type===b.type;
+      }
+      function syncImageInput(){
+        const transfer=new DataTransfer();
+        selectedFiles.forEach(file=>transfer.items.add(file));
+        filesInput.files=transfer.files;
+      }
+      function renderImagePreviews(){
+        previews.replaceChildren();
+        selectedFiles.forEach(file=>{
+          const box=document.createElement("div");
+          box.className="image-preview-item";
+          const img=document.createElement("img");
+          img.src=URL.createObjectURL(file);
+          img.alt=file.name;
+          box.appendChild(img);
+          previews.appendChild(box);
+        });
+      }
+      filesInput.addEventListener("change",()=>{
+        const incoming=Array.from(filesInput.files||[]);
+        const newFiles=incoming.filter(file=>!selectedFiles.some(existing=>sameImage(existing,file)));
+        const bad=newFiles.find(file=>!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024);
+        if(bad){
+          syncImageInput();
+          feedbackMessage("La imagen "+bad.name+" no cumple el formato o supera los 5 MB. Las fotografías anteriores se han conservado.","error");
+          return;
+        }
+        if(selectedFiles.length+newFiles.length>6){
+          syncImageInput();
+          feedbackMessage("Puedes seleccionar un máximo de 6 fotografías. Ya tienes "+selectedFiles.length+" seleccionada(s).","error");
+          return;
+        }
+        selectedFiles=selectedFiles.concat(newFiles);
+        syncImageInput();
+        renderImagePreviews();
+        feedbackMessage(selectedFiles.length?selectedFiles.length+" fotografía(s) seleccionada(s).":"");
+      });
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();const button=document.getElementById("saveProductButton");button.disabled=true;button.textContent="Guardando...";
+        feedbackMessage("Guardando producto y fotografías. No cierres esta página...");
+        try{
+          const d=new FormData(form),images=await Promise.all(selectedFiles.map(fileToBase64));
+          const payload={NOMBRE:d.get("NOMBRE"),SKU:d.get("SKU"),DESCRIPCION:d.get("DESCRIPCION"),ID_CATEGORIA:d.get("ID_CATEGORIA"),PRECIO:d.get("PRECIO"),PRECIO_OFERTA:d.get("PRECIO_OFERTA"),STOCK:d.get("STOCK"),TALLAS:d.get("TALLAS"),COLORES:d.get("COLORES"),IMAGENES:images};
+          const r=await llamarServidor("crearProducto",payload);if(!r.correcto)throw new Error((r.mensaje||"No se pudo crear el producto.")+(r.error?" "+r.error:""));
+          form.reset();selectedFiles=[];previews.replaceChildren();showForm(false);await loadProducts();
+          feedbackMessage("Producto creado correctamente: "+r.nombre+". Fotografías guardadas: "+r.totalImagenes+".","success");
+        }catch(e){feedbackMessage(e.message||"No se pudo guardar el producto.","error");}
+        finally{button.disabled=false;button.textContent="Guardar producto";}
+      });
+      document.querySelectorAll("[data-section]").forEach(b=>b.addEventListener("click",()=>selectSection(b.dataset.section)));
+      document.getElementById("menuToggle").addEventListener("click",()=>{sidebar.classList.add("open");overlay.classList.add("show");});
+      overlay.addEventListener("click",closeMenu);
+      document.getElementById("newProductButton").addEventListener("click",()=>showForm(true));
+      document.getElementById("cancelProductButton").addEventListener("click",()=>showForm(false));
+      document.getElementById("cancelProductButtonBottom").addEventListener("click",()=>showForm(false));
+      document.getElementById("refreshProductsButton").addEventListener("click",loadProducts);
+      document.getElementById("productSearch").addEventListener("input",renderProducts);
+      document.getElementById("previewButton").addEventListener("click",()=>message("La vista previa se habilitará cuando construyamos el sistema de borradores."));
+      document.getElementById("draftButton").addEventListener("click",()=>message("Todavía no hay un sistema de borradores conectado."));
+      document.getElementById("notificationButton").addEventListener("click",()=>message("Las notificaciones estarán disponibles en una fase posterior."));
+      document.getElementById("quickPreview").addEventListener("click",()=>message("La vista previa se desarrollará en el módulo de publicación."));
+      document.getElementById("quickPublish").addEventListener("click",()=>message("Publicación deshabilitada en esta versión visual. No se ha publicado nada."));
+      document.getElementById("logoutButton").addEventListener("click",()=>message("El cierre de sesión real se conectará al sistema de autenticación."));
+    })();
+  </script>
+</body>
+</html>
