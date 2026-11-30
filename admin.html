@@ -1,0 +1,983 @@
+
+/**
+ * ============================================================
+ * PROJECT ZERO — BACKEND
+ * Archivo: Código.gs
+ * Versión: V1.0.4
+ * Descripción: Backend común para tienda pública y administración segura.
+ * ============================================================
+ */
+
+/**
+ * CONFIGURACIÓN GENERAL DEL PROYECTO
+ * Aquí centralizamos el identificador de la base de datos.
+ */
+const PROJECT_ZERO_CONFIG = {
+  SPREADSHEET_ID: '1VTqExTneXDltfmsOygQnaAF2x8B75R3-',
+  VERSION: 'V1.0.4'
+};
+
+/**
+ * FUNCIÓN: doGet
+ * Descripción: Punto de entrada para comprobar que el backend responde.
+ * No modifica ni escribe información en la base de datos.
+ */
+function doGet() {
+  return respuestaJSON({
+    correcto: true,
+    proyecto: 'PROJECT ZERO',
+    version: PROJECT_ZERO_CONFIG.VERSION,
+    mensaje: 'Backend funcionando correctamente.'
+  });
+}
+
+/**
+ * ============================================================
+ * API HTTP — ENTRADA DE OPERACIONES ADMINISTRATIVAS
+ * VERSIÓN: V1.0.4
+ *
+ * Las lecturas públicas se mantienen en doGet.
+ * Las escrituras pasan por doPost y exigen una cuenta activa
+ * registrada en USUARIOS_ADMIN con rol ADMIN o SUPERADMIN.
+ *
+ * IMPORTANTE PARA EL DESPLIEGUE:
+ * La aplicación web debe ejecutarse como "usuario que accede".
+ * No desplegar las escrituras como propietario/anónimo.
+ * ============================================================
+ */
+function doPost(e) {
+  try {
+    const cuerpo = e && e.postData && e.postData.contents
+      ? JSON.parse(e.postData.contents)
+      : {};
+
+    const accion = String(cuerpo.accion || '').trim();
+    const datos = cuerpo.datos || {};
+
+    if (!accion) {
+      return respuestaJSON({ correcto: false, mensaje: 'Falta indicar la acción.' });
+    }
+
+    const accionesPublicas = ['obtenerCategorias'];
+    if (accionesPublicas.indexOf(accion) >= 0) {
+      return ejecutarAccionAPI_(accion, datos);
+    }
+
+    const autorizacion = comprobarAdministradorActual_();
+    if (!autorizacion.correcto) {
+      return respuestaJSON(autorizacion);
+    }
+
+    const accionesAdministrativas = [
+      'crearCategoria',
+      'actualizarCategoria',
+      'desactivarCategoria'
+    ];
+
+    if (accionesAdministrativas.indexOf(accion) < 0) {
+      return respuestaJSON({ correcto: false, mensaje: 'Acción no permitida o desconocida.' });
+    }
+
+    return ejecutarAccionAPI_(accion, datos);
+  } catch (error) {
+    return respuestaJSON({
+      correcto: false,
+      mensaje: 'No se pudo procesar la petición.',
+      error: error.message,
+      version: PROJECT_ZERO_CONFIG.VERSION
+    });
+  }
+}
+
+/**
+ * FUNCIÓN AUXILIAR: ejecutarAccionAPI_
+ * Centraliza el despacho de acciones sin duplicar la lógica de negocio.
+ */
+function ejecutarAccionAPI_(accion, datos) {
+  let resultado;
+  switch (accion) {
+    case 'obtenerCategorias':
+      resultado = obtenerCategorias();
+      break;
+    case 'crearCategoria':
+      resultado = crearCategoria(datos);
+      break;
+    case 'actualizarCategoria':
+      resultado = actualizarCategoria(datos);
+      break;
+    case 'desactivarCategoria':
+      resultado = desactivarCategoria(datos.ID_CATEGORIA);
+      break;
+    default:
+      return respuestaJSON({ correcto: false, mensaje: 'Acción no implementada.' });
+  }
+
+  // Las funciones de lectura devuelven TextOutput; las de escritura, objetos.
+  if (resultado && typeof resultado.getContent === 'function') return resultado;
+  return respuestaJSON(resultado);
+}
+
+/**
+ * FUNCIÓN AUXILIAR: comprobarAdministradorActual_
+ * Autoriza únicamente cuentas presentes y activas en USUARIOS_ADMIN.
+ * El rol admitido para gestionar el catálogo es ADMIN o SUPERADMIN.
+ */
+function comprobarAdministradorActual_() {
+  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  if (!email) {
+    return {
+      correcto: false,
+      mensaje: 'No se ha podido identificar la cuenta de Google. Comprueba el despliegue: debe ejecutarse como el usuario que accede.'
+    };
+  }
+
+  const ss = SpreadsheetApp.openById(PROJECT_ZERO_CONFIG.SPREADSHEET_ID);
+  const hoja = ss.getSheetByName('USUARIOS_ADMIN');
+  if (!hoja) return { correcto: false, mensaje: 'No existe la pestaña USUARIOS_ADMIN.' };
+
+  const datos = hoja.getDataRange().getValues();
+  if (datos.length < 2) {
+    return { correcto: false, mensaje: 'No hay administradores registrados en USUARIOS_ADMIN.' };
+  }
+
+  const encabezados = datos[0].map(v => String(v).trim());
+  const iEmail = encabezados.indexOf('EMAIL');
+  const iRol = encabezados.indexOf('ROL');
+  const iActivo = encabezados.indexOf('ACTIVO');
+  if ([iEmail, iRol, iActivo].some(i => i < 0)) {
+    return { correcto: false, mensaje: 'USUARIOS_ADMIN debe contener EMAIL, ROL y ACTIVO.' };
+  }
+
+  const autorizado = datos.slice(1).some(fila =>
+    String(fila[iEmail] || '').trim().toLowerCase() === email &&
+    esRegistroActivo_(fila[iActivo]) &&
+    ['ADMIN', 'SUPERADMIN'].indexOf(String(fila[iRol] || '').trim().toUpperCase()) >= 0
+  );
+
+  return autorizado
+    ? { correcto: true, email: email }
+    : { correcto: false, mensaje: 'Esta cuenta no tiene permisos de administración.' };
+}
+
+/**
+ * FUNCIÓN: comprobarConexionBaseDatos
+ * Descripción: Abre la hoja de cálculo y verifica que se puede acceder.
+ * Comprueba la existencia de las pestañas principales.
+ */
+function comprobarConexionBaseDatos() {
+  const ss = SpreadsheetApp.openById(
+    PROJECT_ZERO_CONFIG.SPREADSHEET_ID
+  );
+
+  const pestañasEsperadas = [
+    'PRODUCTOS',
+    'CATEGORIAS',
+    'PROVEEDORES',
+    'BANNERS',
+    'CONFIGURACION',
+    'USUARIOS_ADMIN',
+    'PRODUCTOS_CATEGORIAS',
+    'PRODUCTOS_IMAGENES'
+  ];
+
+  const pestañasExistentes = ss.getSheets().map(
+    hoja => hoja.getName()
+  );
+
+  const faltantes = pestañasEsperadas.filter(
+    nombre => !pestañasExistentes.includes(nombre)
+  );
+
+  const resultado = {
+    correcto: faltantes.length === 0,
+    proyecto: 'PROJECT ZERO',
+    baseDatos: ss.getName(),
+    pestañasEncontradas: pestañasExistentes,
+    pestañasFaltantes: faltantes,
+    version: PROJECT_ZERO_CONFIG.VERSION
+  };
+
+  Logger.log(JSON.stringify(resultado, null, 2));
+
+  return resultado;
+}
+
+/**
+ * FUNCIÓN AUXILIAR: respuestaJSON
+ * Descripción: Devuelve respuestas en formato JSON para la futura web.
+ */
+function respuestaJSON(datos) {
+  return ContentService
+    .createTextOutput(JSON.stringify(datos))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/**
+ * ============================================================
+ * PROJECT ZERO — CATÁLOGO DE PRODUCTOS
+ * FUNCIÓN: obtenerProductos
+ * VERSIÓN: V1.1.0
+ *
+ * Descripción:
+ * Lee los productos de Google Sheets y devuelve los activos.
+ * No modifica ni elimina datos de la base de datos.
+ * ============================================================
+ */
+
+function obtenerProductos() {
+
+  const ss = SpreadsheetApp.openById(
+    PROJECT_ZERO_CONFIG.SPREADSHEET_ID
+  );
+
+  const hoja = ss.getSheetByName('PRODUCTOS');
+
+  if (!hoja) {
+    return respuestaJSON({
+      correcto: false,
+      mensaje: 'No se encuentra la pestaña PRODUCTOS.'
+    });
+  }
+
+  const datos = hoja.getDataRange().getValues();
+
+  if (datos.length <= 1) {
+    return respuestaJSON({
+      correcto: true,
+      total: 0,
+      productos: []
+    });
+  }
+
+  const encabezados = datos[0].map(
+    encabezado => String(encabezado).trim()
+  );
+
+  const productos = datos.slice(1)
+    .filter(fila => {
+      const indiceActivo = encabezados.indexOf('ACTIVO');
+
+      if (indiceActivo === -1) return true;
+
+      const estado = String(fila[indiceActivo])
+        .trim()
+        .toUpperCase();
+
+      return estado === 'TRUE' ||
+             estado === 'VERDADERO' ||
+             estado === '1' ||
+             estado === 'SI' ||
+             estado === 'SÍ';
+    })
+    .filter(fila => fila.some(celda => celda !== ''))
+    .map(fila => {
+
+      const producto = {};
+
+      encabezados.forEach((encabezado, indice) => {
+        producto[encabezado] = fila[indice];
+      });
+
+      return producto;
+    });
+
+  return respuestaJSON({
+    correcto: true,
+    total: productos.length,
+    productos: productos,
+    version: PROJECT_ZERO_CONFIG.VERSION
+  });
+}
+
+/**
+ * ============================================================
+ * PROJECT ZERO — CATÁLOGO DE CATEGORÍAS
+ * FUNCIÓN: obtenerCategorias
+ * VERSIÓN: V1.2.0
+ *
+ * Descripción:
+ * Lee las categorías activas de Google Sheets y las devuelve
+ * ordenadas por el campo ORDEN.
+ *
+ * No modifica ni elimina datos de la base de datos.
+ * ============================================================
+ */
+
+function obtenerCategorias() {
+
+  const ss = SpreadsheetApp.openById(
+    PROJECT_ZERO_CONFIG.SPREADSHEET_ID
+  );
+
+  const hoja = ss.getSheetByName('CATEGORIAS');
+
+  if (!hoja) {
+    return respuestaJSON({
+      correcto: false,
+      mensaje: 'No se encuentra la pestaña CATEGORIAS.'
+    });
+  }
+
+  const datos = hoja.getDataRange().getValues();
+
+  if (datos.length <= 1) {
+    const resultadoVacio = {
+      correcto: true,
+      total: 0,
+      categorias: [],
+      version: PROJECT_ZERO_CONFIG.VERSION
+    };
+
+    Logger.log('LECTURA DE CATEGORÍAS:');
+    Logger.log(JSON.stringify(resultadoVacio, null, 2));
+
+    return respuestaJSON(resultadoVacio);
+  }
+
+  const encabezados = datos[0].map(
+    encabezado => String(encabezado).trim()
+  );
+
+  const indiceActivo = encabezados.indexOf('ACTIVO');
+  const indiceOrden = encabezados.indexOf('ORDEN');
+
+  const categorias = datos.slice(1)
+    .filter(fila => fila.some(celda => c !== ''))
+    .filter(fila => {
+
+      if (indiceActivo === -1) return true;
+
+      const estado = String(fila[indiceActivo])
+        .trim()
+        .toUpperCase();
+
+      return estado === 'TRUE' ||
+             estado === 'VERDADERO' ||
+             estado === '1' ||
+             estado === 'SI' ||
+             estado === 'SÍ';
+    })
+    .map(fila => {
+
+      const categoria = {};
+
+      encabezados.forEach((encabezado, indice) => {
+        categoria[encabezado] = fila[indice];
+      });
+
+      return categoria;
+    });
+
+  if (indiceOrden !== -1) {
+
+    categorias.sort((a, b) => {
+
+      const ordenA = Number(a.ORDEN) || 0;
+      const ordenB = Number(b.ORDEN) || 0;
+
+      return ordenA - ordenB;
+    });
+  }
+
+  const resultado = {
+    correcto: true,
+    total: categorias.length,
+    categorias: categorias,
+    version: PROJECT_ZERO_CONFIG.VERSION
+  };
+
+  // REGISTRO DE DIAGNÓSTICO: permite revisar el resultado completo
+  // desde el Registro de ejecución de Apps Script sin editar código.
+  Logger.log('LECTURA DE CATEGORÍAS — RESULTADO COMPLETO:');
+  Logger.log(JSON.stringify(resultado, null, 2));
+
+  return respuestaJSON(resultado);
+}
+
+
+/**
+ * ============================================================
+ * PROJECT ZERO — GESTIÓN DE PROVEEDORES
+ * FUNCIÓN: obtenerProveedores
+ * VERSIÓN: V1.3.0
+ *
+ * Descripción:
+ * Obtiene los proveedores activos de Google Sheets.
+ * No modifica ni elimina datos.
+ * ============================================================
+ */
+
+function obtenerProveedores() {
+
+  const ss = SpreadsheetApp.openById(
+    PROJECT_ZERO_CONFIG.SPREADSHEET_ID
+  );
+
+  const hoja = ss.getSheetByName('PROVEEDORES');
+
+  if (!hoja) {
+    return respuestaJSON({
+      correcto: false,
+      mensaje: 'No se encuentra la pestaña PROVEEDORES.'
+    });
+  }
+
+  const datos = hoja.getDataRange().getValues();
+
+  if (datos.length <= 1) {
+    return respuestaJSON({
+      correcto: true,
+      total: 0,
+      proveedores: []
+    });
+  }
+
+  const encabezados = datos[0].map(
+    encabezado => String(encabezado).trim()
+  );
+
+  const indiceActivo = encabezados.indexOf('ACTIVO');
+
+  const proveedores = datos.slice(1)
+    .filter(fila => fila.some(celda => c !== ''))
+    .filter(fila => {
+
+      if (indiceActivo === -1) return true;
+
+      const estado = String(fila[indiceActivo])
+        .trim()
+        .toUpperCase();
+
+      return estado === 'TRUE' ||
+             estado === 'VERDADERO' ||
+             estado === '1' ||
+             estado === 'SI' ||
+             estado === 'SÍ';
+    })
+    .map(fila => {
+
+      const proveedor = {};
+
+      encabezados.forEach((encabezado, indice) => {
+        proveedor[encabezado] = fila[indice];
+      });
+
+      return proveedor;
+    });
+
+  return respuestaJSON({
+    correcto: true,
+    total: proveedores.length,
+    proveedores: proveedores,
+    version: PROJECT_ZERO_CONFIG.VERSION
+  });
+}
+
+/**
+ * ============================================================
+ * PROJECT ZERO — GESTIÓN DE PROVEEDORES
+ * FUNCIÓN: crearProveedor
+ * VERSIÓN: V1.4.0
+ *
+ * Descripción:
+ * Registra un nuevo proveedor en Google Sheets.
+ * Genera automáticamente el ID y la fecha de creación.
+ *
+ * Seguridad:
+ * Utiliza LockService para evitar escrituras simultáneas.
+ * Lee los encabezados dinámicamente.
+ * ============================================================
+ */
+
+function crearProveedor(datos) {
+
+  // 1. VALIDACIÓN INICIAL DE LOS DATOS
+  if (!datos || typeof datos !== 'object') {
+    return {
+      correcto: false,
+      mensaje: 'No se han recibido datos válidos del proveedor.'
+    };
+  }
+
+  // 2. CONEXIÓN CON LA BASE DE DATOS
+  const ss = SpreadsheetApp.openById(
+    PROJECT_ZERO_CONFIG.SPREADSHEET_ID
+  );
+
+  const hoja = ss.getSheetByName('PROVEEDORES');
+
+  if (!hoja) {
+    return {
+      correcto: false,
+      mensaje: 'No se encuentra la pestaña PROVEEDORES.'
+    };
+  }
+
+  // 3. LECTURA DINÁMICA DE LOS ENCABEZADOS
+  const ultimaColumna = hoja.getLastColumn();
+
+  if (ultimaColumna === 0) {
+    return {
+      correcto: false,
+      mensaje: 'La pestaña PROVEEDORES no tiene encabezados.'
+    };
+  }
+
+  const encabezados = hoja
+    .getRange(1, 1, 1, ultimaColumna)
+    .getValues()[0]
+    .map(encabezado => String(encabezado).trim());
+
+  // 4. COMPROBACIÓN DE LAS COLUMNAS OBLIGATORIAS
+  const camposObligatorios = [
+    'ID_PROVEEDOR',
+    'NOMBRE_EMPRESA',
+    'NOMBRE_CONTACTO',
+    'PAIS',
+    'EMAIL',
+    'WHATSAPP',
+    'URL_TIENDA',
+    'URL_ALIBABA',
+    'CONDICIONES_COMPRA',
+    'PLAZO_ENVIO',
+    'OBSERVACIONES',
+    'ACTIVO',
+    'FECHA_CREACION'
+  ];
+
+  const camposFaltantes = camposObligatorios.filter(
+    campo => !encabezados.includes(campo)
+  );
+
+  if (camposFaltantes.length > 0) {
+    return {
+      correcto: false,
+      mensaje: 'Faltan columnas obligatorias en PROVEEDORES.',
+      columnasFaltantes: camposFaltantes
+    };
+  }
+
+  // 5. VALIDACIÓN DEL NOMBRE DE EMPRESA
+  const nombreEmpresa = String(
+    datos.NOMBRE_EMPRESA || ''
+  ).trim();
+
+  if (!nombreEmpresa) {
+    return {
+      correcto: false,
+      mensaje: 'El nombre de la empresa es obligatorio.'
+    };
+  }
+
+  // 6. BLOQUEO PARA EVITAR ESCRITURAS SIMULTÁNEAS
+  const bloqueo = LockService.getScriptLock();
+
+  try {
+
+    bloqueo.waitLock(10000);
+
+    // 7. GENERACIÓN AUTOMÁTICA DEL IDENTIFICADOR
+    const ahora = new Date();
+
+    const marcaTiempo = Utilities.formatDate(
+      ahora,
+      Session.getScriptTimeZone(),
+      'yyyyMMddHHmmss'
+    );
+
+    const componenteAleatorio = Utilities.getUuid()
+      .substring(0, 6)
+      .toUpperCase();
+
+    const idProveedor =
+      'PROV-' + marcaTiempo + '-' + componenteAleatorio;
+
+    // 8. PREPARACIÓN DEL REGISTRO
+    const proveedor = Object.assign({}, datos);
+
+    proveedor.ID_PROVEEDOR = idProveedor;
+    proveedor.NOMBRE_EMPRESA = nombreEmpresa;
+    proveedor.ACTIVO = true;
+    proveedor.FECHA_CREACION = ahora;
+
+    // 9. CONSTRUCCIÓN DE LA FILA SEGÚN LOS ENCABEZADOS
+    const nuevaFila = encabezados.map(encabezado => {
+
+      if (
+        Object.prototype.hasOwnProperty.call(
+          proveedor,
+          encabezado
+        )
+      ) {
+        return proveedor[encabezado];
+      }
+
+      return '';
+    });
+
+    // 10. ESCRITURA EN GOOGLE SHEETS
+    const siguienteFila = hoja.getLastRow() + 1;
+
+    hoja.getRange(
+      siguienteFila,
+      1,
+      1,
+      nuevaFila.length
+    ).setValues([nuevaFila]);
+
+    SpreadsheetApp.flush();
+
+    // 11. RESPUESTA DE CONFIRMACIÓN
+    return {
+      correcto: true,
+      mensaje: 'Proveedor creado correctamente.',
+      idProveedor: idProveedor,
+      nombreEmpresa: nombreEmpresa,
+      filaGuardada: siguienteFila,
+      version: PROJECT_ZERO_CONFIG.VERSION
+    };
+
+  } catch (error) {
+
+    // 12. GESTIÓN DE ERRORES
+    return {
+      correcto: false,
+      mensaje: 'No se pudo guardar el proveedor.',
+      error: error.message
+    };
+
+  } finally {
+
+    // 13. LIBERACIÓN DEL BLOQUEO
+    if (bloqueo.hasLock()) {
+      bloqueo.releaseLock();
+    }
+  }
+}
+
+
+
+/**
+ * ============================================================
+ * PROJECT ZERO — GESTIÓN DE CATEGORÍAS
+ * FUNCIONES: crearCategoria / actualizarCategoria / desactivarCategoria
+ * VERSIÓN: V1.0.3
+ *
+ * Estructura utilizada en CATEGORIAS:
+ * ID_CATEGORIA, NOMBRE, DESCRIPCION, URL_IMAGEN,
+ * ACTIVO, ORDEN, ID_CATEGORIA_PADRE
+ *
+ * Las categorías se desactivan de forma lógica. Nunca se borran filas.
+ * ============================================================
+ */
+
+/**
+ * FUNCIÓN AUXILIAR: obtenerContextoCategorias_
+ * Comprueba la hoja y sus encabezados sin modificar datos.
+ */
+function obtenerContextoCategorias_() {
+  const ss = SpreadsheetApp.openById(PROJECT_ZERO_CONFIG.SPREADSHEET_ID);
+  const hoja = ss.getSheetByName('CATEGORIAS');
+
+  if (!hoja) {
+    throw new Error('No se encuentra la pestaña CATEGORIAS.');
+  }
+
+  const ultimaColumna = hoja.getLastColumn();
+  if (ultimaColumna < 7) {
+    throw new Error('La pestaña CATEGORIAS no contiene la estructura esperada.');
+  }
+
+  const encabezados = hoja.getRange(1, 1, 1, ultimaColumna)
+    .getValues()[0]
+    .map(valor => String(valor).trim());
+
+  const obligatorios = [
+    'ID_CATEGORIA', 'NOMBRE', 'DESCRIPCION', 'URL_IMAGEN',
+    'ACTIVO', 'ORDEN', 'ID_CATEGORIA_PADRE'
+  ];
+  const faltantes = obligatorios.filter(campo => !encabezados.includes(campo));
+
+  if (faltantes.length) {
+    throw new Error('Faltan columnas en CATEGORIAS: ' + faltantes.join(', '));
+  }
+
+  return { hoja: hoja, encabezados: encabezados };
+}
+
+/**
+ * FUNCIÓN: crearCategoria
+ * Crea una categoría principal o una subcategoría.
+ * Entrada: {NOMBRE, DESCRIPCION, URL_IMAGEN, ORDEN, ID_CATEGORIA_PADRE}
+ */
+function crearCategoria(datos) {
+  if (!datos || typeof datos !== 'object') {
+    return { correcto: false, mensaje: 'No se han recibido datos válidos.' };
+  }
+
+  const nombre = String(datos.NOMBRE || '').trim();
+  if (!nombre) {
+    return { correcto: false, mensaje: 'El nombre de la categoría es obligatorio.' };
+  }
+
+  const bloqueo = LockService.getScriptLock();
+  try {
+    bloqueo.waitLock(10000);
+    const contexto = obtenerContextoCategorias_();
+    const hoja = contexto.hoja;
+    const encabezados = contexto.encabezados;
+    const valores = hoja.getLastRow() > 1
+      ? hoja.getRange(2, 1, hoja.getLastRow() - 1, encabezados.length).getValues()
+      : [];
+
+    const indiceId = encabezados.indexOf('ID_CATEGORIA');
+    const indicePadre = encabezados.indexOf('ID_CATEGORIA_PADRE');
+    const idPadre = String(datos.ID_CATEGORIA_PADRE || '').trim();
+
+    if (idPadre) {
+      const padre = valores.find(fila => String(fila[indiceId]).trim() === idPadre);
+      if (!padre) return { correcto: false, mensaje: 'La categoría padre indicada no existe.' };
+      const indiceActivo = encabezados.indexOf('ACTIVO');
+      if (indiceActivo >= 0 && !esRegistroActivo_(padre[indiceActivo])) {
+        return { correcto: false, mensaje: 'No se puede crear una subcategoría dentro de una categoría inactiva.' };
+      }
+    }
+
+    const marcaTiempo = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMddHHmmss');
+    const aleatorio = Utilities.getUuid().substring(0, 6).toUpperCase();
+    const idCategoria = 'CAT-' + marcaTiempo + '-' + aleatorio;
+
+    const registro = {
+      ID_CATEGORIA: idCategoria,
+      NOMBRE: nombre,
+      DESCRIPCION: String(datos.DESCRIPCION || '').trim(),
+      URL_IMAGEN: String(datos.URL_IMAGEN || '').trim(),
+      ACTIVO: true,
+      ORDEN: datos.ORDEN === '' || datos.ORDEN === undefined || datos.ORDEN === null
+        ? (valores.length + 1) : Number(datos.ORDEN),
+      ID_CATEGORIA_PADRE: idPadre
+    };
+
+    if (!Number.isFinite(Number(registro.ORDEN))) {
+      return { correcto: false, mensaje: 'El campo ORDEN debe ser numérico.' };
+    }
+
+    const nuevaFila = encabezados.map(campo =>
+      Object.prototype.hasOwnProperty.call(registro, campo) ? registro[campo] : ''
+    );
+    const filaGuardada = hoja.getLastRow() + 1;
+    hoja.getRange(filaGuardada, 1, 1, nuevaFila.length).setValues([nuevaFila]);
+    SpreadsheetApp.flush();
+
+    return {
+      correcto: true,
+      mensaje: idPadre ? 'Subcategoría creada correctamente.' : 'Categoría creada correctamente.',
+      idCategoria: idCategoria,
+      nombre: nombre,
+      idCategoriaPadre: idPadre,
+      filaGuardada: filaGuardada,
+      version: PROJECT_ZERO_CONFIG.VERSION
+    };
+  } catch (error) {
+    return { correcto: false, mensaje: 'No se pudo crear la categoría.', error: error.message };
+  } finally {
+    if (bloqueo.hasLock()) bloqueo.releaseLock();
+  }
+}
+
+/**
+ * FUNCIÓN: actualizarCategoria
+ * Actualiza los campos editables de una categoría existente.
+ * Entrada: {ID_CATEGORIA, NOMBRE, DESCRIPCION, URL_IMAGEN, ORDEN, ID_CATEGORIA_PADRE}
+ */
+function actualizarCategoria(datos) {
+  if (!datos || typeof datos !== 'object' || !String(datos.ID_CATEGORIA || '').trim()) {
+    return { correcto: false, mensaje: 'Es obligatorio indicar ID_CATEGORIA.' };
+  }
+
+  const bloqueo = LockService.getScriptLock();
+  try {
+    bloqueo.waitLock(10000);
+    const contexto = obtenerContextoCategorias_();
+    const hoja = contexto.hoja;
+    const encabezados = contexto.encabezados;
+    const ultimaFila = hoja.getLastRow();
+    if (ultimaFila < 2) return { correcto: false, mensaje: 'No existen categorías para actualizar.' };
+
+    const rango = hoja.getRange(2, 1, ultimaFila - 1, encabezados.length);
+    const valores = rango.getValues();
+    const indiceId = encabezados.indexOf('ID_CATEGORIA');
+    const indicePadre = encabezados.indexOf('ID_CATEGORIA_PADRE');
+    const idCategoria = String(datos.ID_CATEGORIA).trim();
+    const indiceRegistro = valores.findIndex(fila => String(fila[indiceId]).trim() === idCategoria);
+
+    if (indiceRegistro === -1) return { correcto: false, mensaje: 'No se encontró la categoría indicada.' };
+
+    const camposEditables = ['NOMBRE', 'DESCRIPCION', 'URL_IMAGEN', 'ORDEN', 'ID_CATEGORIA_PADRE'];
+    camposEditables.forEach(campo => {
+      if (Object.prototype.hasOwnProperty.call(datos, campo)) {
+        const indice = encabezados.indexOf(campo);
+        if (indice >= 0) valores[indiceRegistro][indice] = campo === 'ORDEN'
+          ? Number(datos[campo]) : String(datos[campo] === null ? '' : datos[campo]).trim();
+      }
+    });
+
+    const nuevoNombre = String(valores[indiceRegistro][encabezados.indexOf('NOMBRE')] || '').trim();
+    if (!nuevoNombre) return { correcto: false, mensaje: 'El nombre de la categoría es obligatorio.' };
+
+    const nuevoPadre = String(valores[indiceRegistro][indicePadre] || '').trim();
+    if (nuevoPadre) {
+      if (nuevoPadre === idCategoria) return { correcto: false, mensaje: 'Una categoría no puede ser su propia categoría padre.' };
+      const padreExiste = valores.some(fila => String(fila[indiceId]).trim() === nuevoPadre);
+      if (!padreExiste) return { correcto: false, mensaje: 'La categoría padre indicada no existe.' };
+
+      // Evita ciclos en la jerarquía, incluso con varios niveles.
+      let actual = nuevoPadre;
+      const visitados = {};
+      while (actual) {
+        if (actual === idCategoria) return { correcto: false, mensaje: 'El cambio produciría un ciclo en la jerarquía.' };
+        if (visitados[actual]) return { correcto: false, mensaje: 'La jerarquía actual contiene un ciclo.' };
+        visitados[actual] = true;
+        const filaActual = valores.find(fila => String(fila[indiceId]).trim() === actual);
+        actual = filaActual ? String(fila[indicePadre] || '').trim() : '';
+      }
+    }
+
+    const indiceOrden = encabezados.indexOf('ORDEN');
+    if (!Number.isFinite(Number(valores[indiceRegistro][indiceOrden]))) {
+      return { correcto: false, mensaje: 'El campo ORDEN debe ser numérico.' };
+    }
+
+    rango.setValues(valores);
+    SpreadsheetApp.flush();
+    return { correcto: true, mensaje: 'Categoría actualizada correctamente.', idCategoria: idCategoria, version: PROJECT_ZERO_CONFIG.VERSION };
+  } catch (error) {
+    return { correcto: false, mensaje: 'No se pudo actualizar la categoría.', error: error.message };
+  } finally {
+    if (bloqueo.hasLock()) bloqueo.releaseLock();
+  }
+}
+
+/**
+ * FUNCIÓN: desactivarCategoria
+ * Desactivación lógica. Conserva el registro y sus datos.
+ * No permite desactivar una categoría que tenga subcategorías activas.
+ */
+function desactivarCategoria(idCategoria) {
+  const id = String(idCategoria || '').trim();
+  if (!id) return { correcto: false, mensaje: 'Es obligatorio indicar ID_CATEGORIA.' };
+
+  const bloqueo = LockService.getScriptLock();
+  try {
+    bloqueo.waitLock(10000);
+    const contexto = obtenerContextoCategorias_();
+    const hoja = contexto.hoja;
+    const encabezados = contexto.encabezados;
+    const ultimaFila = hoja.getLastRow();
+    if (ultimaFila < 2) return { correcto: false, mensaje: 'No existen categorías.' };
+
+    const valores = hoja.getRange(2, 1, ultimaFila - 1, encabezados.length).getValues();
+    const indiceId = encabezados.indexOf('ID_CATEGORIA');
+    const indiceActivo = encabezados.indexOf('ACTIVO');
+    const indicePadre = encabezados.indexOf('ID_CATEGORIA_PADRE');
+    const registro = valores.find(fila => String(fila[indiceId]).trim() === id);
+    if (!registro) return { correcto: false, mensaje: 'No se encontró la categoría indicada.' };
+
+    const tieneHijasActivas = valores.some(fila =>
+      String(fila[indicePadre] || '').trim() === id && esRegistroActivo_(fila[indiceActivo])
+    );
+    if (tieneHijasActivas) {
+      return { correcto: false, mensaje: 'Primero debes desactivar sus subcategorías activas.' };
+    }
+
+    const numeroFila = valores.findIndex(fila => String(fila[indiceId]).trim() === id) + 2;
+    hoja.getRange(numeroFila, indiceActivo + 1).setValue(false);
+    SpreadsheetApp.flush();
+    return { correcto: true, mensaje: 'Categoría desactivada correctamente.', idCategoria: id, version: PROJECT_ZERO_CONFIG.VERSION };
+  } catch (error) {
+    return { correcto: false, mensaje: 'No se pudo desactivar la categoría.', error: error.message };
+  } finally {
+    if (bloqueo.hasLock()) bloqueo.releaseLock();
+  }
+}
+
+/**
+ * FUNCIÓN AUXILIAR: esRegistroActivo_
+ * Reconoce los formatos booleanos habituales de Google Sheets.
+ */
+function esRegistroActivo_(valor) {
+  const estado = String(valor).trim().toUpperCase();
+  return valor === true || estado === 'TRUE' || estado === 'VERDADERO' ||
+    estado === '1' || estado === 'SI' || estado === 'SÍ';
+}
+
+
+/**
+ * ============================================================
+ * DIAGNÓSTICO DE ADMINISTRACIÓN
+ * Ejecutar manualmente para comprobar si la cuenta actual está
+ * registrada y autorizada en USUARIOS_ADMIN. No modifica datos.
+ * ============================================================
+ */
+function comprobarAccesoAdministrador() {
+  const resultado = comprobarAdministradorActual_();
+  Logger.log(JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+
+
+/**
+ * ============================================================
+ * CONFIGURACIÓN INICIAL — REGISTRAR PRIMER ADMINISTRADOR
+ * Ejecutar UNA SOLA VEZ desde Apps Script con la cuenta propietaria.
+ * Solo funciona si USUARIOS_ADMIN todavía no contiene usuarios.
+ * No recibe correos externos ni contraseñas: registra la cuenta
+ * de Google que ejecuta esta función.
+ * ============================================================
+ */
+function registrarPrimerAdministrador() {
+  const email = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!email) {
+    const error = { correcto: false, mensaje: 'Google no ha proporcionado el correo de la cuenta ejecutora.' };
+    Logger.log(JSON.stringify(error, null, 2));
+    return error;
+  }
+
+  const ss = SpreadsheetApp.openById(PROJECT_ZERO_CONFIG.SPREADSHEET_ID);
+  const hoja = ss.getSheetByName('USUARIOS_ADMIN');
+  if (!hoja) throw new Error('No existe la pestaña USUARIOS_ADMIN.');
+
+  const ultimaColumna = hoja.getLastColumn();
+  const encabezados = hoja.getRange(1, 1, 1, ultimaColumna).getValues()[0].map(v => String(v).trim());
+  const requeridos = ['ID_USUARIO', 'EMAIL', 'NOMBRE', 'ROL', 'ACTIVO', 'FECHA_CREACION'];
+  const faltantes = requeridos.filter(c => encabezados.indexOf(c) < 0);
+  if (faltantes.length) throw new Error('Faltan columnas en USUARIOS_ADMIN: ' + faltantes.join(', '));
+
+  if (hoja.getLastRow() > 1) {
+    const existente = hoja.getRange(2, 1, hoja.getLastRow() - 1, ultimaColumna).getValues();
+    if (existente.some(fila => String(fila[encabezados.indexOf('EMAIL')] || '').trim())) {
+      const error = { correcto: false, mensaje: 'La tabla USUARIOS_ADMIN ya contiene usuarios. No se ha realizado ningún cambio.' };
+      Logger.log(JSON.stringify(error, null, 2));
+      return error;
+    }
+  }
+
+  const ahora = new Date();
+  const registro = {
+    ID_USUARIO: 'USR-' + Utilities.getUuid().substring(0, 10).toUpperCase(),
+    EMAIL: email,
+    NOMBRE: email.split('@')[0],
+    ROL: 'SUPERADMIN',
+    ACTIVO: true,
+    FECHA_CREACION: ahora,
+    ULTIMO_ACCESO: ahora
+  };
+  const fila = encabezados.map(c => Object.prototype.hasOwnProperty.call(registro, c) ? registro[c] : '');
+  hoja.getRange(hoja.getLastRow() + 1, 1, 1, fila.length).setValues([fila]);
+  SpreadsheetApp.flush();
+
+  const resultado = { correcto: true, mensaje: 'Primer administrador registrado.', email: email, rol: 'SUPERADMIN', version: PROJECT_ZERO_CONFIG.VERSION };
+  Logger.log(JSON.stringify(resultado, null, 2));
+  return resultado;
+}
